@@ -10,6 +10,21 @@ import {
 } from "../../shared/types/messages";
 import { openSidePanelForTab } from "./open-side-panel";
 
+function enableActionClickOpen() {
+	chrome.sidePanel
+		.setPanelBehavior({ openPanelOnActionClick: true })
+		.catch(() => undefined);
+}
+
+function ensureGlobalSidePanelPath() {
+	chrome.sidePanel
+		.setOptions({
+			enabled: true,
+			path: "src/extension/side-panel/index.html",
+		})
+		.catch(() => undefined);
+}
+
 async function resolveTabId(tabId?: number): Promise<number | null> {
 	if (tabId) {
 		return tabId;
@@ -34,10 +49,25 @@ async function maybeAutoOpen(tabId?: number) {
 }
 
 chrome.runtime.onInstalled.addListener(() => {
-	chrome.sidePanel
-		.setPanelBehavior({ openPanelOnActionClick: true })
-		.catch(() => undefined);
+	enableActionClickOpen();
+	ensureGlobalSidePanelPath();
 });
+
+chrome.runtime.onStartup.addListener(() => {
+	enableActionClickOpen();
+	ensureGlobalSidePanelPath();
+});
+
+chrome.action.onClicked.addListener(async (tab) => {
+	if (typeof tab.id !== "number") {
+		return;
+	}
+
+	await openSidePanelForTab(tab.id);
+});
+
+enableActionClickOpen();
+ensureGlobalSidePanelPath();
 
 chrome.commands.onCommand.addListener(async (command) => {
 	if (command !== "open-copilot-panel") {
