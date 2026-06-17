@@ -1,0 +1,45 @@
+{
+	"name": "universal-page-copilot",
+	"private": true,
+	"packageManager": "pnpm@10.34.3",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "tsc --noEmit && vite build",
+		"lint": "oxlint src manifest.config.ts vite.config.ts --deny-warnings",
+		"format": "biome format --write src manifest.config.ts vite.config.ts tsconfig.json tsconfig.node.json package.json README.md",
+		"test": "vitest run",
+		"check": "tsc --noEmit && oxlint src manifest.config.ts vite.config.ts --deny-warnings && biome check src manifest.config.ts vite.config.ts tsconfig.json tsconfig.node.json package.json README.md && vitest run",
+		"rulesync": "rulesync install && rulesync generate",
+		"rulesync:generate": "rulesync generate",
+		"rulesync:check": "rulesync generate --check"
+	},
+	"dependencies": {
+		"clsx": "^2.1.1",
+		"lucide-react": "^0.525.0",
+		"react": "^19.1.0",
+		"react-dom": "^19.1.0",
+		"react-markdown": "^10.1.0",
+		"tailwind-merge": "^3.3.1",
+		"zod": "^4.0.14",
+		"zustand": "^5.0.6"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^1.9.4",
+		"@crxjs/vite-plugin": "^2.1.0",
+		"@tailwindcss/vite": "^4.1.11",
+		"@testing-library/jest-dom": "^6.6.3",
+		"@testing-library/react": "^16.3.0",
+		"@types/chrome": "^0.1.31",
+		"@types/node": "^24.0.13",
+		"@types/react": "^19.1.8",
+		"@types/react-dom": "^19.1.6",
+		"@vitejs/plugin-react": "^5.0.0",
+		"jsdom": "^26.1.0",
+		"oxlint": "^1.15.0",
+		"rulesync": "^8.28.1",
+		"typescript": "^5.8.3",
+		"vite": "^7.0.0",
+		"vitest": "^3.2.4"
+	}
+}

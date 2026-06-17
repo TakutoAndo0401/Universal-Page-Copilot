@@ -1,0 +1,144 @@
+import {
+	Copy,
+	MoonStar,
+	PanelLeftOpen,
+	Sparkles,
+	SunMedium,
+} from "lucide-react";
+import { useEffect } from "react";
+
+import { useCopilotStore } from "../../../features/run-copilot-analysis/model/use-copilot-store";
+import { useHistorySearch } from "../../../features/search-history/model/use-history-search";
+import { Button } from "../../../shared/ui/button";
+import { Input } from "../../../shared/ui/input";
+import { ScrollArea } from "../../../shared/ui/scroll-area";
+import { AnalysisResult } from "../../../widgets/analysis-result/ui/analysis-result";
+import { AvailabilityBanner } from "../../../widgets/availability-banner/ui/availability-banner";
+import { HistoryList } from "../../../widgets/history-list/ui/history-list";
+import { PageSnapshotSummary } from "../../../widgets/page-snapshot-summary/ui/page-snapshot-summary";
+
+async function loadSnapshot() {
+	const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+	if (!tab?.id) {
+		return null;
+	}
+
+	return chrome.runtime.sendMessage({
+		type: "GET_PAGE_SNAPSHOT",
+		payload: {
+			tabId: tab.id,
+		},
+	});
+}
+
+export function SidePanelPage({
+	skipInitialization = false,
+}: { skipInitialization?: boolean }) {
+	const {
+		availability,
+		autoOpen,
+		history,
+		query,
+		result,
+		progress,
+		snapshot,
+		theme,
+		error,
+		analyze,
+		copyMarkdown,
+		initialize,
+		setAutoOpen,
+		setQuery,
+		setSnapshot,
+		toggleTheme,
+	} = useCopilotStore();
+
+	const filteredHistory = useHistorySearch(history, query);
+
+	useEffect(() => {
+		if (skipInitialization) {
+			return;
+		}
+
+		initialize().catch(console.error);
+		loadSnapshot().then((nextSnapshot) => {
+			if (nextSnapshot) {
+				setSnapshot(nextSnapshot);
+			}
+		});
+	}, [initialize, setSnapshot, skipInitialization]);
+
+	return (
+		<div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(97,180,255,0.18),_transparent_30%),linear-gradient(180deg,_transparent,_rgba(133,180,70,0.08))]">
+			<ScrollArea className="h-screen px-4 py-5">
+				<div className="mx-auto flex max-w-3xl flex-col gap-4">
+					<header className="flex items-start justify-between gap-3">
+						<div>
+							<p className="m-0 text-xs uppercase tracking-[0.24em] text-[var(--muted-foreground)]">
+								Universal Page Copilot
+							</p>
+							<h1 className="mt-2 mb-1 text-2xl font-semibold">
+								Local AI reading copilot
+							</h1>
+							<p className="m-0 text-sm text-[var(--muted-foreground)]">
+								{progress.message}
+							</p>
+						</div>
+						<div className="flex gap-2">
+							<Button
+								className="bg-[var(--accent)] text-[var(--accent-foreground)]"
+								onClick={() => void toggleTheme()}
+							>
+								{theme === "light" ? (
+									<MoonStar className="h-4 w-4" />
+								) : (
+									<SunMedium className="h-4 w-4" />
+								)}
+							</Button>
+							<Button
+								className="bg-[var(--accent)] text-[var(--accent-foreground)]"
+								onClick={() => void setAutoOpen(!autoOpen)}
+							>
+								<PanelLeftOpen className="mr-2 h-4 w-4" />
+								Auto-open {autoOpen ? "on" : "off"}
+							</Button>
+						</div>
+					</header>
+
+					<AvailabilityBanner availability={availability} />
+					<PageSnapshotSummary snapshot={snapshot} />
+
+					<section className="grid gap-2 md:grid-cols-[1fr_auto_auto]">
+						<Input
+							aria-label="Search History"
+							placeholder="Search history"
+							value={query}
+							onChange={(event) => setQuery(event.target.value)}
+						/>
+						<Button onClick={() => void analyze()} disabled={!snapshot}>
+							<Sparkles className="mr-2 h-4 w-4" />
+							Analyze
+						</Button>
+						<Button
+							className="bg-[var(--accent)] text-[var(--accent-foreground)]"
+							onClick={() => void copyMarkdown()}
+							disabled={!result}
+						>
+							<Copy className="mr-2 h-4 w-4" />
+							Copy Markdown
+						</Button>
+					</section>
+
+					{error ? (
+						<div className="rounded-2xl border border-[var(--danger)] bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] px-4 py-3 text-sm">
+							<strong>{error.code}</strong>: {error.message}
+						</div>
+					) : null}
+
+					<AnalysisResult result={result} />
+					<HistoryList history={filteredHistory} />
+				</div>
+			</ScrollArea>
+		</div>
+	);
+}

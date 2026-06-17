@@ -1,0 +1,54 @@
+{
+  "lockfileVersion": 1,
+  "sources": {
+    "obra/superpowers": {
+      "requestedRef": "main",
+      "resolvedRef": "a21956e48c1324737257c0d9562e5397d1fbed6c",
+      "resolvedAt": "2026-06-17T04:06:27.498Z",
+      "skills": {
+        "brainstorming": {
+          "integrity": "sha256-20ee6cfe7dcef6cd7db3326a112265c41e1249961b2140f0b184458c18548d7f"
+        },
+        "dispatching-parallel-agents": {
+          "integrity": "sha256-375d7445c2b7fb800f526e5cf486d9eb90b1258b0a0efd55eb4eeb0a41deb05e"
+        },
+        "executing-plans": {
+          "integrity": "sha256-2f550a8be53523c3750b603343b2fd1e1c57dbdf1da38475e5354379df356a1d"
+        },
+        "finishing-a-development-branch": {
+          "integrity": "sha256-0c140b3e01a984ea1a3d2b79b83406b137847597eaa9a740f6a71a94bccafda4"
+        },
+        "receiving-code-review": {
+          "integrity": "sha256-976093a40d900b304e7049900c989f2db9b362e732a7590d4e4b143b5fb0d7de"
+        },
+        "requesting-code-review": {
+          "integrity": "sha256-afdd8fe75c6c48cef7589d69ed639a54a8844b66762de4a5f0035f49d8c5bcc3"
+        },
+        "subagent-driven-development": {
+          "integrity": "sha256-6462fd7671ccace92b300dfe5a7c0aa6c8d07d34dabd513ecb59c4fcb94d223c"
+        },
+        "systematic-debugging": {
+          "integrity": "sha256-5a1612d55671c15368fe7976f71eac61ff10cf2eec2f4bc0e5eadb1c6964652a"
+        },
+        "test-driven-development": {
+          "integrity": "sha256-7c3b1fa71c313b7c51b451858ec855c0f22fd5925bf0ec9b385382c1bcd3d75b"
+        },
+        "using-git-worktrees": {
+          "integrity": "sha256-e6306e69246610dc203c8639584542e16bfbb0b09d0adddac533ca009fa93180"
+        },
+        "using-superpowers": {
+          "integrity": "sha256-e331323c9a8c60b25f1d620402f1f1fa9d8e0e90b33bbbdc8640aac747d1f504"
+        },
+        "verification-before-completion": {
+          "integrity": "sha256-9f704f1335e61a3ce258270d9f492cf487af55f1db0b9fc1bc5fa2173ebd38fa"
+        },
+        "writing-plans": {
+          "integrity": "sha256-03d2a03a4be740e2c785b1c5b6072027716f791b5021fbf78cb4b74aa7e275f9"
+        },
+        "writing-skills": {
+          "integrity": "sha256-255d5e097c1ff369d1eecf416757dd6b2cd48f1c4aa749b70168ef8043d76e96"
+        }
+      }
+    }
+  }
+}

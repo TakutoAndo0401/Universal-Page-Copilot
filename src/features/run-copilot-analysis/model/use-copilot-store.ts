@@ -1,0 +1,158 @@
+import { create } from "zustand";
+
+import {
+	loadHistory,
+	saveHistoryRecord,
+} from "../../../entities/history/model/history-storage";
+import { copyAnalysisMarkdown } from "../../../features/copy-markdown/model/copy-markdown";
+import {
+	checkBuiltInAIAvailability,
+	runCopilotAnalysis,
+} from "../../../shared/lib/ai";
+import {
+	AUTO_OPEN_STORAGE_KEY,
+	THEME_STORAGE_KEY,
+	getFromStorage,
+	setInStorage,
+} from "../../../shared/lib/chrome";
+import type {
+	AiAvailability,
+	AiProgress,
+	CopilotAnalysisEnvelope,
+	HistoryRecord,
+	PageSnapshot,
+} from "../../../shared/types/copilot";
+
+type CopilotError = {
+	code:
+		| "PAGE_EXTRACTION_FAILED"
+		| "AI_UNAVAILABLE"
+		| "MODEL_PREPARING"
+		| "AI_ANALYSIS_FAILED";
+	message: string;
+} | null;
+
+type ThemeMode = "light" | "dark";
+
+type CopilotState = {
+	snapshot: PageSnapshot | null;
+	availability: AiAvailability | null;
+	progress: AiProgress;
+	result: CopilotAnalysisEnvelope | null;
+	history: HistoryRecord[];
+	query: string;
+	error: CopilotError;
+	theme: ThemeMode;
+	autoOpen: boolean;
+	setSnapshot: (snapshot: PageSnapshot) => void;
+	setQuery: (query: string) => void;
+	initialize: () => Promise<void>;
+	analyze: () => Promise<void>;
+	setAutoOpen: (enabled: boolean) => Promise<void>;
+	toggleTheme: () => Promise<void>;
+	copyMarkdown: () => Promise<string | null>;
+};
+
+const defaultProgress: AiProgress = { phase: "idle", message: "Ready" };
+
+export const useCopilotStore = create<CopilotState>((set, get) => ({
+	snapshot: null,
+	availability: null,
+	progress: defaultProgress,
+	result: null,
+	history: [],
+	query: "",
+	error: null,
+	theme: "light",
+	autoOpen: false,
+	setSnapshot: (snapshot) => set({ snapshot }),
+	setQuery: (query) => set({ query }),
+	initialize: async () => {
+		const [history, availability, theme, autoOpen] = await Promise.all([
+			loadHistory(),
+			checkBuiltInAIAvailability(),
+			getFromStorage<ThemeMode>(THEME_STORAGE_KEY, "light"),
+			getFromStorage<boolean>(AUTO_OPEN_STORAGE_KEY, false),
+		]);
+
+		document.documentElement.dataset.theme = theme;
+		set({
+			history,
+			availability,
+			theme,
+			autoOpen,
+			progress: { phase: "idle", message: availability.reason },
+		});
+	},
+	analyze: async () => {
+		const snapshot = get().snapshot;
+		if (!snapshot) {
+			set({
+				error: {
+					code: "PAGE_EXTRACTION_FAILED",
+					message: "No page snapshot available.",
+				},
+			});
+			return;
+		}
+
+		try {
+			set({
+				error: null,
+				progress: { phase: "checking", message: "Checking availability" },
+			});
+			const envelope = await runCopilotAnalysis(snapshot, (progress) =>
+				set({ progress }),
+			);
+			const historyRecord: HistoryRecord = {
+				id: `${snapshot.url}::${Date.now()}`,
+				url: snapshot.url,
+				title: snapshot.title,
+				summary: envelope.result.summary30sec.join(" "),
+				createdAt: new Date().toISOString(),
+				readingValueScore: envelope.result.readingValueScore,
+				siteType: snapshot.siteType,
+			};
+			const history = await saveHistoryRecord(historyRecord);
+			set({
+				result: envelope,
+				history,
+				progress: { phase: "complete", message: "Analysis complete" },
+			});
+		} catch (error) {
+			set({
+				error: {
+					code: "AI_ANALYSIS_FAILED",
+					message:
+						error instanceof Error ? error.message : "Unknown analysis failure",
+				},
+				progress: { phase: "error", message: "Analysis failed" },
+			});
+		}
+	},
+	setAutoOpen: async (enabled) => {
+		await setInStorage(AUTO_OPEN_STORAGE_KEY, enabled);
+		if (chrome.runtime?.sendMessage) {
+			await chrome.runtime.sendMessage({
+				type: "SET_AUTO_OPEN",
+				payload: { enabled },
+			});
+		}
+		set({ autoOpen: enabled });
+	},
+	toggleTheme: async () => {
+		const nextTheme = get().theme === "light" ? "dark" : "light";
+		document.documentElement.dataset.theme = nextTheme;
+		await setInStorage(THEME_STORAGE_KEY, nextTheme);
+		set({ theme: nextTheme });
+	},
+	copyMarkdown: async () => {
+		const snapshot = get().snapshot;
+		const result = get().result;
+		if (!snapshot || !result) {
+			return null;
+		}
+
+		return copyAnalysisMarkdown(snapshot, result);
+	},
+}));

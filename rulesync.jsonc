@@ -1,0 +1,31 @@
+{
+  "$schema": "https://github.com/dyoshikawa/rulesync/releases/latest/download/config-schema.json",
+  "targets": {
+    "copilot": ["skills"],
+    "codexcli": ["skills"]
+  },
+  "outputRoots": ["."],
+  "delete": true,
+  "sources": [
+    {
+      "source": "https://github.com/obra/superpowers.git",
+      "transport": "git",
+      "skills": [
+        "brainstorming",
+        "dispatching-parallel-agents",
+        "executing-plans",
+        "finishing-a-development-branch",
+        "receiving-code-review",
+        "requesting-code-review",
+        "subagent-driven-development",
+        "systematic-debugging",
+        "test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans",
+        "writing-skills"
+      ]
+    }
+  ]
+}
