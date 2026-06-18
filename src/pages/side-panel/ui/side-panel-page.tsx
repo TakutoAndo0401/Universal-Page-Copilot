@@ -59,6 +59,7 @@ export function SidePanelPage({
 		theme,
 		error,
 		analyze,
+		loadMore,
 		copyMarkdown,
 		initialize,
 		setAutoOpen,
@@ -172,10 +173,23 @@ export function SidePanelPage({
 					{error ? (
 						<div className="rounded-2xl border border-[var(--danger)] bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] px-4 py-3 text-sm">
 							<strong>{error.code}</strong>: {error.message}
+							{error.details?.length ? (
+								<div className="mt-2 space-y-1 text-xs text-[var(--muted-foreground)]">
+									{error.details.map((detail) => (
+										<p key={detail} className="m-0">
+											{detail}
+										</p>
+									))}
+								</div>
+							) : null}
 						</div>
 					) : null}
 
-					<AnalysisResult result={result} />
+					<AnalysisResult
+						result={result}
+						onLoadMore={() => void loadMore()}
+						isLoadingMore={progress.phase === "analyzing"}
+					/>
 					<HistoryList history={filteredHistory} />
 				</div>
 			</ScrollArea>

@@ -47,11 +47,47 @@ export const CopilotResultSchema = z.object({
 	readingValueScore: z.number().min(1).max(5),
 });
 
+export const EvidenceSnippetSchema = z.object({
+	chunkId: z.string(),
+	excerpt: z.string(),
+});
+
+export const EvidencedTextItemSchema = z.object({
+	text: z.string(),
+	evidence: z.array(EvidenceSnippetSchema),
+});
+
+export const EvidencedTermItemSchema = z.object({
+	term: z.string(),
+	explanation: z.string(),
+	evidence: z.array(EvidenceSnippetSchema),
+});
+
+export const CopilotEvidenceSchema = z.object({
+	summary30sec: z.array(EvidencedTextItemSchema),
+	keyPoints: z.array(EvidencedTextItemSchema),
+	targetReaders: z.array(EvidencedTextItemSchema),
+	skippableSections: z.array(EvidencedTextItemSchema),
+	terms: z.array(EvidencedTermItemSchema),
+	todos: z.array(EvidencedTextItemSchema),
+	technicalCautions: z.array(EvidencedTextItemSchema),
+});
+
+export const AnalysisCoverageSchema = z.object({
+	analyzedChunkCount: z.number().int().nonnegative(),
+	totalChunkCount: z.number().int().positive(),
+	analyzedCharacterCount: z.number().int().nonnegative(),
+	totalCharacterCount: z.number().int().positive(),
+	hasMore: z.boolean(),
+});
+
 export const CopilotAnalysisEnvelopeSchema = z.object({
 	mode: AiAvailabilityModeSchema,
 	result: CopilotResultSchema,
 	unavailableSections: z.array(z.string()),
 	warning: z.string().optional(),
+	evidence: CopilotEvidenceSchema.optional(),
+	coverage: AnalysisCoverageSchema.optional(),
 });
 
 export const AiAvailabilitySchema = z.object({
@@ -89,6 +125,8 @@ export type AiProgress = z.infer<typeof AiProgressSchema>;
 export type CopilotAnalysisEnvelope = z.infer<
 	typeof CopilotAnalysisEnvelopeSchema
 >;
+export type CopilotEvidence = z.infer<typeof CopilotEvidenceSchema>;
+export type AnalysisCoverage = z.infer<typeof AnalysisCoverageSchema>;
 export type CopilotResult = z.infer<typeof CopilotResultSchema>;
 export type HistoryRecord = z.infer<typeof HistoryRecordSchema>;
 export type PageSnapshot = z.infer<typeof PageSnapshotSchema>;

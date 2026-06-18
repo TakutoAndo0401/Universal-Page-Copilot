@@ -6,8 +6,10 @@ import {
 } from "../../../entities/history/model/history-storage";
 import { copyAnalysisMarkdown } from "../../../features/copy-markdown/model/copy-markdown";
 import {
+	type IncrementalAnalysisCursor,
 	checkBuiltInAIAvailability,
 	runCopilotAnalysis,
+	runCopilotAnalysisStep,
 } from "../../../shared/lib/ai";
 import {
 	AUTO_OPEN_STORAGE_KEY,
@@ -30,6 +32,7 @@ type CopilotError = {
 		| "MODEL_PREPARING"
 		| "AI_ANALYSIS_FAILED";
 	message: string;
+	details?: string[];
 } | null;
 
 type ThemeMode = "light" | "dark";
@@ -45,17 +48,34 @@ type CopilotState = {
 	theme: ThemeMode;
 	autoOpen: boolean;
 	themeTarget: HTMLElement | null;
+	analysisCursor: IncrementalAnalysisCursor | null;
 	setSnapshot: (snapshot: PageSnapshot) => void;
 	setThemeTarget: (themeTarget: HTMLElement | null) => void;
 	setQuery: (query: string) => void;
 	initialize: () => Promise<void>;
 	analyze: () => Promise<void>;
+	loadMore: () => Promise<void>;
 	setAutoOpen: (enabled: boolean) => Promise<void>;
 	toggleTheme: () => Promise<void>;
 	copyMarkdown: () => Promise<string | null>;
 };
 
 const defaultProgress: AiProgress = { phase: "idle", message: "Ready" };
+
+function extractErrorDetails(error: unknown): string[] | undefined {
+	if (!error || typeof error !== "object" || !("details" in error)) {
+		return undefined;
+	}
+
+	const details = (error as { details?: unknown }).details;
+	if (!Array.isArray(details)) {
+		return undefined;
+	}
+
+	return details.filter(
+		(detail): detail is string => typeof detail === "string",
+	);
+}
 
 export const useCopilotStore = create<CopilotState>((set, get) => ({
 	snapshot: null,
@@ -68,6 +88,7 @@ export const useCopilotStore = create<CopilotState>((set, get) => ({
 	theme: "light",
 	autoOpen: false,
 	themeTarget: null,
+	analysisCursor: null,
 	setSnapshot: (snapshot) => set({ snapshot }),
 	setThemeTarget: (themeTarget) => set({ themeTarget }),
 	setQuery: (query) => set({ query }),
@@ -105,33 +126,108 @@ export const useCopilotStore = create<CopilotState>((set, get) => ({
 				error: null,
 				progress: { phase: "checking", message: "Checking availability" },
 			});
-			const envelope = await runCopilotAnalysis(snapshot, (progress) =>
-				set({ progress }),
+			const firstStep = await runCopilotAnalysisStep(
+				snapshot,
+				undefined,
+				(progress) => set({ progress }),
 			);
 			const historyRecord: HistoryRecord = {
 				id: `${snapshot.url}::${Date.now()}`,
 				url: snapshot.url,
 				title: snapshot.title,
-				summary: envelope.result.summary30sec.join(" "),
+				summary: firstStep.envelope.result.summary30sec.join(" "),
 				createdAt: new Date().toISOString(),
-				readingValueScore: envelope.result.readingValueScore,
+				readingValueScore: firstStep.envelope.result.readingValueScore,
 				siteType: snapshot.siteType,
 			};
 			const history = await saveHistoryRecord(historyRecord);
 			set({
-				result: envelope,
+				result: firstStep.envelope,
+				analysisCursor: firstStep.cursor,
 				history,
 				progress: { phase: "complete", message: "Analysis complete" },
 			});
 		} catch (error) {
+			try {
+				const fallbackEnvelope = await runCopilotAnalysis(snapshot);
+				const historyRecord: HistoryRecord = {
+					id: `${snapshot.url}::${Date.now()}`,
+					url: snapshot.url,
+					title: snapshot.title,
+					summary: fallbackEnvelope.result.summary30sec.join(" "),
+					createdAt: new Date().toISOString(),
+					readingValueScore: fallbackEnvelope.result.readingValueScore,
+					siteType: snapshot.siteType,
+				};
+				const history = await saveHistoryRecord(historyRecord);
+				set({
+					error: null,
+					result: fallbackEnvelope,
+					analysisCursor: null,
+					history,
+					progress: { phase: "complete", message: "Limited analysis complete" },
+				});
+			} catch {
+				const details = extractErrorDetails(error);
+				set({
+					error: {
+						code: "AI_ANALYSIS_FAILED",
+						message:
+							error instanceof Error
+								? error.message
+								: "Unknown analysis failure",
+						details,
+					},
+					progress: { phase: "error", message: "Analysis failed" },
+				});
+			}
+		}
+	},
+	loadMore: async () => {
+		const snapshot = get().snapshot;
+		const analysisCursor = get().analysisCursor;
+		if (!snapshot || !analysisCursor) {
+			return;
+		}
+
+		try {
 			set({
-				error: {
-					code: "AI_ANALYSIS_FAILED",
-					message:
-						error instanceof Error ? error.message : "Unknown analysis failure",
-				},
-				progress: { phase: "error", message: "Analysis failed" },
+				error: null,
+				progress: { phase: "analyzing", message: "Expanding coverage" },
 			});
+			const nextStep = await runCopilotAnalysisStep(
+				snapshot,
+				analysisCursor,
+				(progress) => set({ progress }),
+			);
+			set({
+				result: nextStep.envelope,
+				analysisCursor: nextStep.cursor,
+				progress: { phase: "complete", message: "Coverage expanded" },
+			});
+		} catch (error) {
+			try {
+				const fallbackEnvelope = await runCopilotAnalysis(snapshot);
+				set({
+					error: null,
+					result: fallbackEnvelope,
+					analysisCursor: null,
+					progress: { phase: "complete", message: "Limited analysis complete" },
+				});
+			} catch {
+				const details = extractErrorDetails(error);
+				set({
+					error: {
+						code: "AI_ANALYSIS_FAILED",
+						message:
+							error instanceof Error
+								? error.message
+								: "Unknown analysis failure",
+						details,
+					},
+					progress: { phase: "error", message: "Analysis failed" },
+				});
+			}
 		}
 	},
 	setAutoOpen: async (enabled) => {
