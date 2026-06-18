@@ -1,10 +1,10 @@
 # Universal Page Copilot
 
-Universal Page Copilot is a Chrome Extension Manifest V3 project that extracts the current page, analyzes it with Chrome Built-in AI or Gemini Nano when available, and renders the result in the Chrome Side Panel.
+Universal Page Copilot is a Chrome Extension Manifest V3 project that extracts the current page, analyzes it with Chrome Built-in AI or Gemini Nano when available, and renders the result in a page overlay drawer opened from the browser context menu.
 
 ## Requirements
 
-- Chrome with Side Panel API support
+- A Chromium browser that supports Manifest V3 extensions
 - A Chrome build that exposes Built-in AI APIs for full local analysis
 - `pnpm` as the intended package manager for the project
 
@@ -13,9 +13,9 @@ Universal Page Copilot is a Chrome Extension Manifest V3 project that extracts t
 1. Use a Chrome build that supports Built-in AI experimentation.
 2. Enable the relevant Built-in AI / Gemini Nano flags in `chrome://flags` when required by your Chrome version.
 3. Restart Chrome after enabling the flags.
-4. Open a supported page and click `Analyze` in the side panel.
+4. Open a supported page, right-click, and choose `Analyze this page`.
 
-The first AI run may trigger a local model download. Universal Page Copilot reports that progress in the panel when Chrome exposes it.
+The first AI run may trigger a local model download. Universal Page Copilot reports that progress in the overlay when Chrome exposes it.
 
 ## Supported Pages
 
@@ -49,7 +49,7 @@ The production extension bundle is emitted to `dist/`.
 3. Enable `Developer mode`.
 4. Click `Load unpacked`.
 5. Select the generated `dist` directory.
-6. Open a supported page and launch the side panel from the toolbar action or keyboard shortcut.
+6. Open a supported page, right-click, and choose `Analyze this page`.
 
 ## Commands
 
@@ -71,4 +71,5 @@ The production extension bundle is emitted to `dist/`.
 - Full structured analysis depends on Chrome exposing `LanguageModel` or related Prompt API support.
 - When only `Summarizer` is available, the extension enters limited mode and leaves low-confidence sections empty.
 - Chrome internal pages and unsupported URLs cannot always be analyzed by content scripts.
+- The main UI path is the page overlay opened from the context menu. The side panel remains a secondary fallback surface while migration is in progress.
 - The initial local model download can take time depending on Chrome and device state.

@@ -2,20 +2,37 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const setPanelBehavior = vi.fn().mockResolvedValue(undefined);
 const setOptions = vi.fn().mockResolvedValue(undefined);
+const open = vi.fn().mockResolvedValue(undefined);
+const contextMenusCreate = vi.fn();
+const contextMenusRemoveAll = vi.fn((callback?: () => void) => callback?.());
 const actionClickedAddListener = vi.fn();
+const contextMenusClickedAddListener = vi.fn();
 const onInstalledAddListener = vi.fn();
 const onStartupAddListener = vi.fn();
 const onCommandAddListener = vi.fn();
 const onActivatedAddListener = vi.fn();
 const onUpdatedAddListener = vi.fn();
 const onMessageAddListener = vi.fn();
+const storageGet = vi.fn().mockResolvedValue({});
+const storageSet = vi.fn().mockResolvedValue(undefined);
+const tabsGet = vi
+	.fn()
+	.mockResolvedValue({ id: 1, url: "https://zenn.dev/foo" });
+const tabsSendMessage = vi.fn();
 
 function createChromeMock() {
 	return {
+		contextMenus: {
+			create: contextMenusCreate,
+			removeAll: contextMenusRemoveAll,
+			onClicked: {
+				addListener: contextMenusClickedAddListener,
+			},
+		},
 		sidePanel: {
 			setPanelBehavior,
 			setOptions,
-			open: vi.fn().mockResolvedValue(undefined),
+			open,
 		},
 		action: {
 			onClicked: {
@@ -46,13 +63,13 @@ function createChromeMock() {
 				addListener: onUpdatedAddListener,
 			},
 			query: vi.fn().mockResolvedValue([{ id: 1 }]),
-			get: vi.fn().mockResolvedValue({ id: 1, url: "https://zenn.dev/foo" }),
-			sendMessage: vi.fn(),
+			get: tabsGet,
+			sendMessage: tabsSendMessage,
 		},
 		storage: {
 			local: {
-				get: vi.fn().mockResolvedValue({}),
-				set: vi.fn().mockResolvedValue(undefined),
+				get: storageGet,
+				set: storageSet,
 			},
 		},
 	};
@@ -62,6 +79,8 @@ describe("background bootstrap", () => {
 	beforeEach(() => {
 		vi.resetModules();
 		vi.clearAllMocks();
+		storageGet.mockResolvedValue({});
+		tabsGet.mockResolvedValue({ id: 1, url: "https://zenn.dev/foo" });
 		vi.stubGlobal("chrome", createChromeMock());
 	});
 
@@ -85,6 +104,74 @@ describe("background bootstrap", () => {
 		expect(setOptions).toHaveBeenCalledWith({
 			enabled: true,
 			path: "src/extension/side-panel/index.html",
+		});
+	});
+
+	it("does not call sidePanel.open from tab activation when auto-open is enabled", async () => {
+		storageGet.mockResolvedValue({ "settings:autoOpen": true });
+		await import("./index");
+
+		const listener = onActivatedAddListener.mock.calls[0]?.[0];
+		expect(listener).toBeTypeOf("function");
+
+		await listener({ tabId: 7 });
+
+		expect(open).not.toHaveBeenCalled();
+		expect(setOptions).toHaveBeenCalledWith({
+			tabId: 7,
+			enabled: true,
+			path: "src/extension/side-panel/index.html",
+		});
+	});
+
+	it("registers a page analysis context menu on install", async () => {
+		await import("./index");
+
+		const listener = onInstalledAddListener.mock.calls[0]?.[0];
+		expect(listener).toBeTypeOf("function");
+
+		await listener();
+
+		expect(contextMenusRemoveAll).toHaveBeenCalledTimes(1);
+		expect(contextMenusCreate).toHaveBeenCalledWith({
+			id: "analyze-this-page",
+			title: "Analyze this page",
+			contexts: ["page"],
+		});
+	});
+
+	it("sends an overlay-open message when the context menu item is clicked", async () => {
+		await import("./index");
+
+		const listener = contextMenusClickedAddListener.mock.calls[0]?.[0];
+		expect(listener).toBeTypeOf("function");
+
+		await listener({ menuItemId: "analyze-this-page" }, { id: 7 });
+
+		expect(tabsSendMessage).toHaveBeenCalledWith(7, {
+			type: "OPEN_OVERLAY_AND_ANALYZE",
+			payload: {},
+		});
+	});
+
+	it("ignores tabs without a content script when the context menu item is clicked", async () => {
+		tabsSendMessage.mockRejectedValueOnce(
+			new Error(
+				"Could not establish connection. Receiving end does not exist.",
+			),
+		);
+		await import("./index");
+
+		const listener = contextMenusClickedAddListener.mock.calls[0]?.[0];
+		expect(listener).toBeTypeOf("function");
+
+		await expect(
+			listener({ menuItemId: "analyze-this-page" }, { id: 7 }),
+		).resolves.toBeUndefined();
+
+		expect(tabsSendMessage).toHaveBeenCalledWith(7, {
+			type: "OPEN_OVERLAY_AND_ANALYZE",
+			payload: {},
 		});
 	});
 });

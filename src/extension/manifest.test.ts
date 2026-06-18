@@ -9,6 +9,7 @@ describe("buildManifest", () => {
 		expect(manifest.permissions).toEqual(
 			expect.arrayContaining([
 				"activeTab",
+				"contextMenus",
 				"scripting",
 				"storage",
 				"sidePanel",

@@ -2,6 +2,20 @@
 
 Date: 2026-06-17
 
+## 2026-06-17 Arc Overlay Update
+
+This section supersedes side-panel-specific behavior described later in the document.
+
+- The primary UI surface is a page overlay drawer injected by the content script, not the Chrome Side Panel.
+- The primary trigger is a context menu action labeled `Analyze this page`.
+- When the context menu action is invoked, the extension opens the overlay and starts analysis immediately.
+- The overlay runs inside a shadow DOM host so page CSS does not leak into the copilot UI.
+- Snapshot extraction and overlay rendering both run in the content script context for the target page.
+- The background service worker owns context menu registration and sends `OPEN_OVERLAY_AND_ANALYZE` to the target tab.
+- The side panel may remain as an optional fallback surface during migration, but it is no longer the main product path.
+- Auto-open side panel behavior is removed from the primary scope.
+- Manifest permissions must include `contextMenus` for the main interaction flow.
+
 ## Overview
 
 Universal Page Copilot is a Chrome Extension Manifest V3 project that helps users quickly understand the current web page with on-device AI only. The extension targets article-like pages such as Zenn, Qiita, note, Medium, GitHub README pages, documentation sites, and general technical blogs.

@@ -8,7 +8,13 @@ import {
 	GetPageSnapshotMessageSchema,
 	SetAutoOpenMessageSchema,
 } from "../../shared/types/messages";
-import { openSidePanelForTab } from "./open-side-panel";
+import {
+	SIDE_PANEL_PATH,
+	openSidePanelForTab,
+	setSidePanelOptionsForTab,
+} from "./open-side-panel";
+
+const ANALYZE_PAGE_MENU_ID = "analyze-this-page";
 
 function enableActionClickOpen() {
 	chrome.sidePanel
@@ -20,7 +26,7 @@ function ensureGlobalSidePanelPath() {
 	chrome.sidePanel
 		.setOptions({
 			enabled: true,
-			path: "src/extension/side-panel/index.html",
+			path: SIDE_PANEL_PATH,
 		})
 		.catch(() => undefined);
 }
@@ -34,28 +40,68 @@ async function resolveTabId(tabId?: number): Promise<number | null> {
 	return tab?.id ?? null;
 }
 
-async function maybeAutoOpen(tabId?: number) {
-	const enabled = await getFromStorage<boolean>(AUTO_OPEN_STORAGE_KEY, false);
-	if (!enabled || !tabId) {
+async function syncAutoOpenForTab(tabId?: number, autoOpenEnabled?: boolean) {
+	if (!tabId) {
+		return;
+	}
+
+	const enabled =
+		autoOpenEnabled ??
+		(await getFromStorage<boolean>(AUTO_OPEN_STORAGE_KEY, false));
+	if (!enabled) {
 		return;
 	}
 
 	const tab = await chrome.tabs.get(tabId);
-	if (!tab.url?.startsWith("http")) {
+	await setSidePanelOptionsForTab(tabId, tab.url?.startsWith("http") ?? false);
+}
+
+async function registerContextMenu() {
+	if (!chrome.contextMenus?.create || !chrome.contextMenus?.removeAll) {
 		return;
 	}
 
-	await openSidePanelForTab(tabId);
+	await new Promise<void>((resolve) => {
+		chrome.contextMenus.removeAll(() => resolve());
+	});
+
+	chrome.contextMenus.create({
+		id: ANALYZE_PAGE_MENU_ID,
+		title: "Analyze this page",
+		contexts: ["page"],
+	});
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+function isMissingContentScriptError(error: unknown): boolean {
+	return (
+		error instanceof Error &&
+		error.message.includes("Receiving end does not exist")
+	);
+}
+
+async function sendOverlayOpenMessage(tabId: number) {
+	try {
+		await chrome.tabs.sendMessage(tabId, {
+			type: "OPEN_OVERLAY_AND_ANALYZE",
+			payload: {},
+		});
+	} catch (error) {
+		if (!isMissingContentScriptError(error)) {
+			throw error;
+		}
+	}
+}
+
+chrome.runtime.onInstalled.addListener(async () => {
 	enableActionClickOpen();
 	ensureGlobalSidePanelPath();
+	await registerContextMenu();
 });
 
-chrome.runtime.onStartup.addListener(() => {
+chrome.runtime.onStartup.addListener(async () => {
 	enableActionClickOpen();
 	ensureGlobalSidePanelPath();
+	await registerContextMenu();
 });
 
 chrome.action.onClicked.addListener(async (tab) => {
@@ -80,17 +126,25 @@ chrome.commands.onCommand.addListener(async (command) => {
 	}
 });
 
+chrome.contextMenus?.onClicked.addListener(async (info, tab) => {
+	if (info.menuItemId !== ANALYZE_PAGE_MENU_ID || typeof tab?.id !== "number") {
+		return;
+	}
+
+	await sendOverlayOpenMessage(tab.id);
+});
+
 chrome.tabs.onActivated.addListener(async ({ tabId }) => {
-	await maybeAutoOpen(tabId);
+	await syncAutoOpenForTab(tabId);
 });
 
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
 	if (changeInfo.status === "complete") {
-		await maybeAutoOpen(tabId);
+		await syncAutoOpenForTab(tabId);
 	}
 });
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 	const getSnapshot = GetPageSnapshotMessageSchema.safeParse(message);
 	if (getSnapshot.success) {
 		resolveTabId(getSnapshot.data.payload.tabId)
@@ -117,7 +171,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 	const setAutoOpen = SetAutoOpenMessageSchema.safeParse(message);
 	if (setAutoOpen.success) {
 		setInStorage(AUTO_OPEN_STORAGE_KEY, setAutoOpen.data.payload.enabled)
-			.then(() => sendResponse({ enabled: setAutoOpen.data.payload.enabled }))
+			.then(async () => {
+				if (sender.tab?.id) {
+					await syncAutoOpenForTab(
+						sender.tab.id,
+						setAutoOpen.data.payload.enabled,
+					);
+				}
+				sendResponse({ enabled: setAutoOpen.data.payload.enabled });
+			})
 			.catch((error) => sendResponse({ error: String(error) }));
 		return true;
 	}

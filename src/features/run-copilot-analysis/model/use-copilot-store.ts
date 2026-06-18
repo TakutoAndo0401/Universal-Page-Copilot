@@ -44,7 +44,9 @@ type CopilotState = {
 	error: CopilotError;
 	theme: ThemeMode;
 	autoOpen: boolean;
+	themeTarget: HTMLElement | null;
 	setSnapshot: (snapshot: PageSnapshot) => void;
+	setThemeTarget: (themeTarget: HTMLElement | null) => void;
 	setQuery: (query: string) => void;
 	initialize: () => Promise<void>;
 	analyze: () => Promise<void>;
@@ -65,7 +67,9 @@ export const useCopilotStore = create<CopilotState>((set, get) => ({
 	error: null,
 	theme: "light",
 	autoOpen: false,
+	themeTarget: null,
 	setSnapshot: (snapshot) => set({ snapshot }),
+	setThemeTarget: (themeTarget) => set({ themeTarget }),
 	setQuery: (query) => set({ query }),
 	initialize: async () => {
 		const [history, availability, theme, autoOpen] = await Promise.all([
@@ -75,7 +79,7 @@ export const useCopilotStore = create<CopilotState>((set, get) => ({
 			getFromStorage<boolean>(AUTO_OPEN_STORAGE_KEY, false),
 		]);
 
-		document.documentElement.dataset.theme = theme;
+		(get().themeTarget ?? document.documentElement).dataset.theme = theme;
 		set({
 			history,
 			availability,
@@ -142,7 +146,7 @@ export const useCopilotStore = create<CopilotState>((set, get) => ({
 	},
 	toggleTheme: async () => {
 		const nextTheme = get().theme === "light" ? "dark" : "light";
-		document.documentElement.dataset.theme = nextTheme;
+		(get().themeTarget ?? document.documentElement).dataset.theme = nextTheme;
 		await setInStorage(THEME_STORAGE_KEY, nextTheme);
 		set({ theme: nextTheme });
 	},

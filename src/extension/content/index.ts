@@ -1,10 +1,23 @@
 import { extractPageSnapshot } from "../../entities/page-snapshot/model/extractor";
-import { GetPageSnapshotMessageSchema } from "../../shared/types/messages";
+import {
+	GetPageSnapshotMessageSchema,
+	OpenOverlayAndAnalyzeMessageSchema,
+} from "../../shared/types/messages";
+import { openOverlay } from "./overlay-host";
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 	const parsed = GetPageSnapshotMessageSchema.safeParse(message);
 	if (!parsed.success) {
-		return false;
+		const openOverlayMessage =
+			OpenOverlayAndAnalyzeMessageSchema.safeParse(message);
+		if (!openOverlayMessage.success) {
+			return false;
+		}
+
+		const snapshot = extractPageSnapshot(document, window.location.href);
+		openOverlay(document, snapshot);
+		sendResponse({ ok: true });
+		return true;
 	}
 
 	const snapshot = extractPageSnapshot(document, window.location.href);

@@ -8,6 +8,7 @@ import {
 
 export const MessageTypeSchema = z.enum([
 	"GET_PAGE_SNAPSHOT",
+	"OPEN_OVERLAY_AND_ANALYZE",
 	"RUN_COPILOT_ANALYSIS",
 	"AI_PROGRESS",
 	"AI_RESULT",
@@ -21,6 +22,11 @@ export const GetPageSnapshotMessageSchema = z.object({
 	payload: z.object({
 		tabId: z.number().int().optional(),
 	}),
+});
+
+export const OpenOverlayAndAnalyzeMessageSchema = z.object({
+	type: z.literal("OPEN_OVERLAY_AND_ANALYZE"),
+	payload: z.object({}),
 });
 
 export const RunCopilotAnalysisMessageSchema = z.object({
@@ -65,6 +71,7 @@ export const GetAutoOpenMessageSchema = z.object({
 
 export const ExtensionMessageSchema = z.discriminatedUnion("type", [
 	GetPageSnapshotMessageSchema,
+	OpenOverlayAndAnalyzeMessageSchema,
 	RunCopilotAnalysisMessageSchema,
 	AiProgressMessageSchema,
 	AiResultMessageSchema,

@@ -5,7 +5,14 @@ export function buildManifest(): chrome.runtime.ManifestV3 {
 		description:
 			"Analyze the current page locally with Chrome Built-in AI and read it faster.",
 		version: "0.1.0",
-		permissions: ["activeTab", "scripting", "storage", "sidePanel", "tabs"],
+		permissions: [
+			"activeTab",
+			"contextMenus",
+			"scripting",
+			"storage",
+			"sidePanel",
+			"tabs",
+		],
 		host_permissions: ["<all_urls>"],
 		background: {
 			service_worker: "src/extension/background/index.ts",

@@ -4,11 +4,13 @@ import {
 	PanelLeftOpen,
 	Sparkles,
 	SunMedium,
+	X,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { useCopilotStore } from "../../../features/run-copilot-analysis/model/use-copilot-store";
 import { useHistorySearch } from "../../../features/search-history/model/use-history-search";
+import type { PageSnapshot } from "../../../shared/types/copilot";
 import { Button } from "../../../shared/ui/button";
 import { Input } from "../../../shared/ui/input";
 import { ScrollArea } from "../../../shared/ui/scroll-area";
@@ -33,7 +35,19 @@ async function loadSnapshot() {
 
 export function SidePanelPage({
 	skipInitialization = false,
-}: { skipInitialization?: boolean }) {
+	initialSnapshot = null,
+	autoAnalyze = false,
+	showAutoOpenToggle = true,
+	onClose,
+}: {
+	skipInitialization?: boolean;
+	initialSnapshot?: PageSnapshot | null;
+	autoAnalyze?: boolean;
+	showAutoOpenToggle?: boolean;
+	onClose?: (() => void) | undefined;
+}) {
+	const hasAutoAnalyzedRef = useRef(false);
+	const isOverlayMode = typeof onClose === "function";
 	const {
 		availability,
 		autoOpen,
@@ -60,13 +74,28 @@ export function SidePanelPage({
 			return;
 		}
 
+		hasAutoAnalyzedRef.current = false;
 		initialize().catch(console.error);
+		if (initialSnapshot) {
+			setSnapshot(initialSnapshot);
+			return;
+		}
+
 		loadSnapshot().then((nextSnapshot) => {
 			if (nextSnapshot) {
 				setSnapshot(nextSnapshot);
 			}
 		});
-	}, [initialize, setSnapshot, skipInitialization]);
+	}, [initialize, initialSnapshot, setSnapshot, skipInitialization]);
+
+	useEffect(() => {
+		if (!autoAnalyze || !snapshot || hasAutoAnalyzedRef.current) {
+			return;
+		}
+
+		hasAutoAnalyzedRef.current = true;
+		analyze().catch(console.error);
+	}, [analyze, autoAnalyze, snapshot]);
 
 	return (
 		<div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(97,180,255,0.18),_transparent_30%),linear-gradient(180deg,_transparent,_rgba(133,180,70,0.08))]">
@@ -95,13 +124,24 @@ export function SidePanelPage({
 									<SunMedium className="h-4 w-4" />
 								)}
 							</Button>
-							<Button
-								className="bg-[var(--accent)] text-[var(--accent-foreground)]"
-								onClick={() => void setAutoOpen(!autoOpen)}
-							>
-								<PanelLeftOpen className="mr-2 h-4 w-4" />
-								Auto-open {autoOpen ? "on" : "off"}
-							</Button>
+							{showAutoOpenToggle && !isOverlayMode ? (
+								<Button
+									className="bg-[var(--accent)] text-[var(--accent-foreground)]"
+									onClick={() => void setAutoOpen(!autoOpen)}
+								>
+									<PanelLeftOpen className="mr-2 h-4 w-4" />
+									Auto-open {autoOpen ? "on" : "off"}
+								</Button>
+							) : null}
+							{onClose ? (
+								<Button
+									aria-label="Close Copilot"
+									className="bg-[var(--accent)] text-[var(--accent-foreground)]"
+									onClick={() => onClose()}
+								>
+									<X className="h-4 w-4" />
+								</Button>
+							) : null}
 						</div>
 					</header>
 
