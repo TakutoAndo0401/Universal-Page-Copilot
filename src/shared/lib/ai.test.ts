@@ -170,6 +170,21 @@ describe("runCopilotAnalysis", () => {
 				}),
 			}),
 		);
+		expect(prompt.mock.calls[1]?.[0]).toContain(
+			'For "terms", include only specialized or potentially unfamiliar terms from the page.',
+		);
+		expect(prompt.mock.calls[1]?.[0]).toContain(
+			'Each "explanation" must define what the term means in plain Japanese.',
+		);
+		expect(prompt.mock.calls[1]?.[0]).toContain(
+			'Set "targetReaders", "skippableSections", "todos", and "technicalCautions" to empty arrays.',
+		);
+		expect(prompt.mock.calls[1]?.[0]).toContain(
+			'"summary30sec" should be 1-3 concise Japanese sentences.',
+		);
+		expect(prompt.mock.calls[1]?.[0]).toContain(
+			'"keyPoints" should be concrete takeaways with a clear subject and outcome.',
+		);
 		expect(create).toHaveBeenCalledWith(
 			expect.objectContaining({
 				expectedInputs: [{ type: "text", languages: ["en", "ja"] }],

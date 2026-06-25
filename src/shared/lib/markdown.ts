@@ -51,17 +51,7 @@ export function formatResultAsMarkdown({
 		"",
 		renderBulletSection("30-Second Summary", envelope.result.summary30sec),
 		renderBulletSection("Key Points", envelope.result.keyPoints),
-		renderBulletSection("Best For", envelope.result.targetReaders),
-		renderBulletSection(
-			"Skippable Sections",
-			envelope.result.skippableSections,
-		),
 		renderTerms(envelope.result.terms),
-		renderBulletSection("TODOs", envelope.result.todos),
-		renderBulletSection(
-			"Technical Cautions",
-			envelope.result.technicalCautions,
-		),
 	];
 
 	return sections.filter(Boolean).join("\n").trim();

@@ -622,6 +622,12 @@ Rules:
 - Every returned item must cite one or more noteIds from the notes.
 - Prefer exact, grounded phrasing over broad interpretation.
 - Keep the result useful but conservative.
+- Set "targetReaders", "skippableSections", "todos", and "technicalCautions" to empty arrays.
+- "summary30sec" should be 1-3 concise Japanese sentences.
+- "keyPoints" should be concrete takeaways with a clear subject and outcome.
+- For "terms", include only specialized or potentially unfamiliar terms from the page.
+- Each "explanation" must define what the term means in plain Japanese.
+- Do not use "terms" for generic keywords, article conclusions, TODOs, or restated key points.
 - Set readingValueScore to an integer from 1 to 5.
 
 Page title: ${snapshot.title}
@@ -807,22 +813,10 @@ function buildEvidence(
 			text: item.text,
 			evidence: snippetsForNoteIds(item.noteIds, notes),
 		})),
-		targetReaders: aggregated.targetReaders.map((item) => ({
-			text: item.text,
-			evidence: snippetsForNoteIds(item.noteIds, notes),
-		})),
-		skippableSections: aggregated.skippableSections.map((item) => ({
-			text: item.text,
-			evidence: snippetsForNoteIds(item.noteIds, notes),
-		})),
-		todos: aggregated.todos.map((item) => ({
-			text: item.text,
-			evidence: snippetsForNoteIds(item.noteIds, notes),
-		})),
-		technicalCautions: aggregated.technicalCautions.map((item) => ({
-			text: item.text,
-			evidence: snippetsForNoteIds(item.noteIds, notes),
-		})),
+		targetReaders: [],
+		skippableSections: [],
+		todos: [],
+		technicalCautions: [],
 		terms: aggregated.terms.map((item) => ({
 			term: item.term,
 			explanation: item.explanation,
@@ -896,14 +890,14 @@ async function aggregateNotesIntoEnvelope(
 			title: aggregated.title,
 			summary30sec: aggregated.summary30sec.map((item) => item.text),
 			keyPoints: aggregated.keyPoints.map((item) => item.text),
-			targetReaders: aggregated.targetReaders.map((item) => item.text),
-			skippableSections: aggregated.skippableSections.map((item) => item.text),
+			targetReaders: [],
+			skippableSections: [],
 			terms: aggregated.terms.map((item) => ({
 				term: item.term,
 				explanation: item.explanation,
 			})),
-			todos: aggregated.todos.map((item) => item.text),
-			technicalCautions: aggregated.technicalCautions.map((item) => item.text),
+			todos: [],
+			technicalCautions: [],
 			readingValueScore: aggregated.readingValueScore,
 		}),
 		evidence: buildEvidence(aggregated, notes),

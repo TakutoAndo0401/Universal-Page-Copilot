@@ -1,5 +1,4 @@
-import { ChevronDown, ChevronUp, LoaderCircle } from "lucide-react";
-import { useState } from "react";
+import { LoaderCircle } from "lucide-react";
 
 import type {
 	AiProgress,
@@ -8,57 +7,97 @@ import type {
 import { Button } from "../../../shared/ui/button";
 import { Card } from "../../../shared/ui/card";
 
-function ListSection({
-	title,
-	items,
-	evidence,
-}: {
-	title: string;
-	items: string[];
-	evidence?: { evidence: { chunkId: string; excerpt: string }[] }[];
-}) {
-	const [expanded, setExpanded] = useState(false);
-	if (items.length === 0) {
+function compactItems(items: string[]) {
+	return items.map((item) => item.trim()).filter(Boolean);
+}
+
+function SummarySection({ items }: { items: string[] }) {
+	const visibleItems = compactItems(items);
+	if (visibleItems.length === 0) {
 		return null;
 	}
 
-	const hasEvidence =
-		evidence?.some((item) => item.evidence.length > 0) ?? false;
+	return (
+		<section
+			aria-label="30秒で理解"
+			className="space-y-2 border-l-2 border-[var(--primary)] pl-3"
+		>
+			<h3 className="m-0 text-sm font-semibold">30秒で理解</h3>
+			<div className="space-y-2 text-sm leading-6">
+				{visibleItems.map((item) => (
+					<p key={`summary-${item}`} className="m-0">
+						{item}
+					</p>
+				))}
+			</div>
+		</section>
+	);
+}
+
+function ListSection({
+	title,
+	items,
+	ordered = false,
+}: {
+	title: string;
+	items: string[];
+	ordered?: boolean;
+}) {
+	const visibleItems = compactItems(items);
+	if (visibleItems.length === 0) {
+		return null;
+	}
+
+	const ListTag = ordered ? "ol" : "ul";
 
 	return (
-		<section className="space-y-2">
-			<div className="flex items-center justify-between gap-3">
-				<h3 className="m-0 text-sm font-semibold">{title}</h3>
-				{hasEvidence ? (
-					<Button
-						className="bg-[var(--accent)] px-2 py-1 text-xs text-[var(--accent-foreground)]"
-						onClick={() => setExpanded((value) => !value)}
-					>
-						{expanded ? (
-							<ChevronUp className="mr-1 h-3 w-3" />
-						) : (
-							<ChevronDown className="mr-1 h-3 w-3" />
-						)}
-						{expanded ? "Hide evidence" : "Show evidence"}
-					</Button>
-				) : null}
-			</div>
-			<ul className="m-0 list-disc space-y-1 pl-5 text-sm">
-				{items.map((item, index) => (
-					<li key={`${title}-${item}`}>
-						{item}
-						{expanded && evidence?.[index]?.evidence.length ? (
-							<div className="mt-1 space-y-1 text-xs text-[var(--muted-foreground)]">
-								{evidence[index].evidence.map((entry) => (
-									<p key={`${entry.chunkId}-${entry.excerpt}`} className="m-0">
-										{entry.excerpt}
-									</p>
-								))}
-							</div>
-						) : null}
-					</li>
+		<section aria-label={title} className="space-y-2">
+			<h3 className="m-0 text-sm font-semibold">{title}</h3>
+			<ListTag
+				aria-label={title}
+				className={`m-0 space-y-2 pl-5 text-sm leading-6 ${
+					ordered ? "list-decimal" : "list-disc"
+				}`}
+			>
+				{visibleItems.map((item) => (
+					<li key={`${title}-${item}`}>{item}</li>
 				))}
-			</ul>
+			</ListTag>
+		</section>
+	);
+}
+
+function TermsSection({
+	terms,
+}: {
+	terms: CopilotAnalysisEnvelope["result"]["terms"];
+}) {
+	const visibleTerms = terms
+		.map((term) => ({
+			term: term.term.trim(),
+			explanation: term.explanation.trim(),
+		}))
+		.filter((term) => term.term.length > 0 && term.explanation.length > 0);
+	if (visibleTerms.length === 0) {
+		return null;
+	}
+
+	return (
+		<section aria-label="用語解説" className="space-y-2">
+			<h3 className="m-0 text-sm font-semibold">用語解説</h3>
+			<dl className="m-0 space-y-3 text-sm leading-6">
+				{visibleTerms.map((term) => (
+					<div
+						key={`${term.term}-${term.explanation}`}
+						className="border-t border-[var(--border)] pt-2 first:border-t-0 first:pt-0"
+					>
+						<dt className="font-semibold">{term.term}</dt>
+						<dd className="m-0 text-[var(--muted-foreground)]">
+							{term.explanation}
+						</dd>
+					</div>
+				))}
+			</dl>
 		</section>
 	);
 }
@@ -126,8 +165,7 @@ export function AnalysisResult({
 				</p>
 				<h2 className="m-0 text-base font-semibold">{result.result.title}</h2>
 				<p className="m-0 text-sm text-[var(--muted-foreground)]">
-					Mode: {result.mode} · Reading value: {result.result.readingValueScore}
-					/5
+					読む価値: {result.result.readingValueScore}/5
 				</p>
 				{result.coverage ? (
 					<p className="m-0 text-xs text-[var(--muted-foreground)]">
@@ -141,47 +179,9 @@ export function AnalysisResult({
 					{result.warning}
 				</div>
 			) : null}
-			<ListSection
-				title="30秒で理解"
-				items={result.result.summary30sec}
-				evidence={result.evidence?.summary30sec}
-			/>
-			<ListSection
-				title="要点"
-				items={result.result.keyPoints}
-				evidence={result.evidence?.keyPoints}
-			/>
-			<ListSection
-				title="読むべき人"
-				items={result.result.targetReaders}
-				evidence={result.evidence?.targetReaders}
-			/>
-			<ListSection
-				title="スキップしてよい部分"
-				items={result.result.skippableSections}
-				evidence={result.evidence?.skippableSections}
-			/>
-			<ListSection
-				title="TODO"
-				items={result.result.todos}
-				evidence={result.evidence?.todos}
-			/>
-			<ListSection
-				title="技術的注意点"
-				items={result.result.technicalCautions}
-				evidence={result.evidence?.technicalCautions}
-			/>
-			{result.result.terms.length > 0 ? (
-				<ListSection
-					title="用語解説"
-					items={result.result.terms.map(
-						(term) => `${term.term}: ${term.explanation}`,
-					)}
-					evidence={result.evidence?.terms.map((term) => ({
-						evidence: term.evidence,
-					}))}
-				/>
-			) : null}
+			<SummarySection items={result.result.summary30sec} />
+			<ListSection title="要点" items={result.result.keyPoints} ordered />
+			<TermsSection terms={result.result.terms} />
 			{result.coverage?.hasMore && onLoadMore ? (
 				<div className="pt-2">
 					<Button onClick={() => onLoadMore()} disabled={isLoadingMore}>

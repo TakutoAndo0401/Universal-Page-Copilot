@@ -73,4 +73,34 @@ describe("formatResultAsMarkdown", () => {
 			"- HTML &lt;span&gt; noise should not render as a tag.",
 		);
 	});
+
+	it("omits removed secondary sections", () => {
+		const markdown = formatResultAsMarkdown({
+			snapshot,
+			envelope: {
+				mode: "full",
+				unavailableSections: [],
+				result: {
+					title: "Example Post",
+					summary30sec: ["One"],
+					keyPoints: ["Point"],
+					targetReaders: ["Frontend engineers"],
+					skippableSections: ["Intro recap"],
+					terms: [],
+					todos: ["Verify release notes"],
+					technicalCautions: ["Validate claims"],
+					readingValueScore: 3,
+				},
+			},
+		});
+
+		expect(markdown).not.toContain("## Best For");
+		expect(markdown).not.toContain("Frontend engineers");
+		expect(markdown).not.toContain("## Technical Cautions");
+		expect(markdown).not.toContain("Validate claims");
+		expect(markdown).not.toContain("## Skippable Sections");
+		expect(markdown).not.toContain("Intro recap");
+		expect(markdown).not.toContain("## TODOs");
+		expect(markdown).not.toContain("Verify release notes");
+	});
 });
