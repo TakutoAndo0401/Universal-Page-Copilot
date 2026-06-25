@@ -15,13 +15,13 @@ export function buildManifest(): chrome.runtime.ManifestV3 {
 		],
 		host_permissions: ["<all_urls>"],
 		background: {
-			service_worker: "src/extension/background/index.ts",
+			service_worker: "src/extension/background/service-worker.ts",
 			type: "module",
 		},
 		content_scripts: [
 			{
 				matches: ["<all_urls>"],
-				js: ["src/extension/content/index.ts"],
+				js: ["src/extension/content/content-script.ts"],
 				run_at: "document_idle",
 			},
 		],

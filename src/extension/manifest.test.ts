@@ -21,10 +21,22 @@ describe("buildManifest", () => {
 			"src/extension/side-panel/index.html",
 		);
 		expect(manifest.background?.service_worker).toBe(
-			"src/extension/background/index.ts",
+			"src/extension/background/service-worker.ts",
 		);
 		expect(manifest.content_scripts?.[0]?.js).toContain(
-			"src/extension/content/index.ts",
+			"src/extension/content/content-script.ts",
 		);
+	});
+
+	it("uses unique entry file names for generated extension bundles", () => {
+		const manifest = buildManifest();
+		const entries = [
+			manifest.background?.service_worker,
+			...(manifest.content_scripts?.flatMap((script) => script.js ?? []) ?? []),
+		].filter((entry): entry is string => typeof entry === "string");
+
+		const fileNames = entries.map((entry) => entry.split("/").at(-1));
+
+		expect(new Set(fileNames).size).toBe(fileNames.length);
 	});
 });

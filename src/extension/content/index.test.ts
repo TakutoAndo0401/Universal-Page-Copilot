@@ -23,7 +23,7 @@ describe("content script runtime messages", () => {
 	});
 
 	it("returns a page snapshot for GET_PAGE_SNAPSHOT", async () => {
-		await import("./index");
+		await import("./content-script");
 
 		const listener = onMessageAddListener.mock.calls[0]?.[0];
 		expect(listener).toBeTypeOf("function");
@@ -45,7 +45,7 @@ describe("content script runtime messages", () => {
 	});
 
 	it("creates a singleton overlay host for OPEN_OVERLAY_AND_ANALYZE", async () => {
-		await import("./index");
+		await import("./content-script");
 
 		const listener = onMessageAddListener.mock.calls[0]?.[0];
 		expect(listener).toBeTypeOf("function");
@@ -85,7 +85,7 @@ describe("content script runtime messages", () => {
 	it("renders the overlay inside an iframe with its own 16px root font size", async () => {
 		document.documentElement.style.fontSize = "10px";
 
-		await import("./index");
+		await import("./content-script");
 
 		const listener = onMessageAddListener.mock.calls[0]?.[0];
 		const sendResponse = vi.fn();
@@ -107,7 +107,7 @@ describe("content script runtime messages", () => {
 	});
 
 	it("keeps the page visible by limiting the iframe to the drawer", async () => {
-		await import("./index");
+		await import("./content-script");
 
 		const listener = onMessageAddListener.mock.calls[0]?.[0];
 		const sendResponse = vi.fn();

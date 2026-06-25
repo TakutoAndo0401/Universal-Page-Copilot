@@ -85,7 +85,7 @@ describe("background bootstrap", () => {
 	});
 
 	it("configures action click behavior on startup", async () => {
-		await import("./index");
+		await import("./service-worker");
 
 		expect(setPanelBehavior).toHaveBeenCalledWith({
 			openPanelOnActionClick: true,
@@ -93,13 +93,13 @@ describe("background bootstrap", () => {
 	});
 
 	it("registers a fallback action click listener", async () => {
-		await import("./index");
+		await import("./service-worker");
 
 		expect(actionClickedAddListener).toHaveBeenCalledTimes(1);
 	});
 
 	it("enables the global side panel path on startup", async () => {
-		await import("./index");
+		await import("./service-worker");
 
 		expect(setOptions).toHaveBeenCalledWith({
 			enabled: true,
@@ -109,7 +109,7 @@ describe("background bootstrap", () => {
 
 	it("does not call sidePanel.open from tab activation when auto-open is enabled", async () => {
 		storageGet.mockResolvedValue({ "settings:autoOpen": true });
-		await import("./index");
+		await import("./service-worker");
 
 		const listener = onActivatedAddListener.mock.calls[0]?.[0];
 		expect(listener).toBeTypeOf("function");
@@ -125,7 +125,7 @@ describe("background bootstrap", () => {
 	});
 
 	it("registers a page analysis context menu on install", async () => {
-		await import("./index");
+		await import("./service-worker");
 
 		const listener = onInstalledAddListener.mock.calls[0]?.[0];
 		expect(listener).toBeTypeOf("function");
@@ -141,7 +141,7 @@ describe("background bootstrap", () => {
 	});
 
 	it("sends an overlay-open message when the context menu item is clicked", async () => {
-		await import("./index");
+		await import("./service-worker");
 
 		const listener = contextMenusClickedAddListener.mock.calls[0]?.[0];
 		expect(listener).toBeTypeOf("function");
@@ -160,7 +160,7 @@ describe("background bootstrap", () => {
 				"Could not establish connection. Receiving end does not exist.",
 			),
 		);
-		await import("./index");
+		await import("./service-worker");
 
 		const listener = contextMenusClickedAddListener.mock.calls[0]?.[0];
 		expect(listener).toBeTypeOf("function");
