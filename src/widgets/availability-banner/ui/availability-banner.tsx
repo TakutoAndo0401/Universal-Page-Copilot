@@ -5,7 +5,9 @@ import { Card } from "../../../shared/ui/card";
 
 export function AvailabilityBanner({
 	availability,
-}: { availability: AiAvailability | null }) {
+}: {
+	availability: AiAvailability | null;
+}) {
 	if (!availability) {
 		return null;
 	}

@@ -41,4 +41,36 @@ describe("formatResultAsMarkdown", () => {
 		expect(markdown).not.toContain("## TODOs");
 		expect(markdown).not.toContain("## Technical Cautions");
 	});
+
+	it("escapes angle brackets in dynamic text", () => {
+		const markdown = formatResultAsMarkdown({
+			snapshot: {
+				...snapshot,
+				title: "`cp` <src> <dest>",
+			},
+			envelope: {
+				mode: "limited",
+				unavailableSections: [],
+				result: {
+					title: "`cp` <src> <dest>",
+					summary30sec: ["Use cp <src> <dest> when needed."],
+					keyPoints: ["HTML <span> noise should not render as a tag."],
+					targetReaders: [],
+					skippableSections: [],
+					terms: [],
+					todos: [],
+					technicalCautions: [],
+					readingValueScore: 3,
+				},
+			},
+		});
+
+		expect(markdown).toContain("# `cp` &lt;src&gt; &lt;dest&gt;");
+		expect(markdown).toContain(
+			"- Use cp &lt;src&gt; &lt;dest&gt; when needed.",
+		);
+		expect(markdown).toContain(
+			"- HTML &lt;span&gt; noise should not render as a tag.",
+		);
+	});
 });

@@ -6,7 +6,9 @@ import { Card } from "../../../shared/ui/card";
 
 export function PageSnapshotSummary({
 	snapshot,
-}: { snapshot: PageSnapshot | null }) {
+}: {
+	snapshot: PageSnapshot | null;
+}) {
 	if (!snapshot) {
 		return (
 			<Card>

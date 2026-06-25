@@ -26,25 +26,53 @@ const ROOT_PRIORITY = [
 	".it-MdContent",
 	"body",
 ];
+const PREFERRED_ROOT_LENGTH_RATIO = 0.5;
+
+const SITE_SPECIFIC_ROOTS: Record<SiteType, string[]> = {
+	zenn: [".znc article", ".znc", "article"],
+	qiita: [".it-MdContent", "article"],
+	"github-readme": [".markdown-body", "article"],
+	"github-pr": [
+		'[data-testid="issue-body"]',
+		".comment-body",
+		".js-comment-body",
+		"article",
+	],
+	note: ["article", "main"],
+	medium: ["article", "main"],
+	generic: [],
+};
 
 function rootCandidates(siteType: SiteType): string[] {
-	const siteSpecific: Record<SiteType, string[]> = {
-		zenn: [".znc", "article"],
-		qiita: [".it-MdContent", "article"],
-		"github-readme": [".markdown-body", "article"],
-		"github-pr": [
-			'[data-testid="issue-body"]',
-			".comment-body",
-			".js-comment-body",
-			"article",
-		],
-		note: ["article", "main"],
-		medium: ["article", "main"],
-		generic: [],
-	};
-
-	return [...siteSpecific[siteType], ...ROOT_PRIORITY].filter(
+	return [...SITE_SPECIFIC_ROOTS[siteType], ...ROOT_PRIORITY].filter(
 		(selector, index, values) => values.indexOf(selector) === index,
+	);
+}
+
+function selectRootContent(
+	siteType: SiteType,
+	candidates: Array<{ selector: string; text: string }>,
+): string {
+	const preferred = candidates.find((candidate) =>
+		SITE_SPECIFIC_ROOTS[siteType].includes(candidate.selector),
+	);
+	if (preferred) {
+		return preferred.text;
+	}
+
+	const longestCandidateLength = candidates.reduce(
+		(longest, candidate) => Math.max(longest, candidate.text.length),
+		0,
+	);
+
+	return (
+		candidates.find(
+			(candidate) =>
+				candidate.text.length >=
+				longestCandidateLength * PREFERRED_ROOT_LENGTH_RATIO,
+		)?.text ??
+		candidates[0]?.text ??
+		""
 	);
 }
 
@@ -57,16 +85,19 @@ function extractRootText(root: Element | null): string {
 	for (const element of clone.querySelectorAll(EXCLUDED_SELECTORS.join(","))) {
 		element.remove();
 	}
-	return normalizePageText(clone.textContent ?? clone.innerText ?? "");
+	return normalizePageText(clone.innerText ?? clone.textContent ?? "");
 }
 
 export function extractPageSnapshot(doc: Document, href: string): PageSnapshot {
 	const siteType = detectSiteType(href);
 	const candidates = rootCandidates(siteType)
-		.map((selector) => extractRootText(doc.querySelector(selector)))
-		.filter(Boolean);
+		.map((selector) => ({
+			selector,
+			text: extractRootText(doc.querySelector(selector)),
+		}))
+		.filter((candidate) => candidate.text.length > 0);
 	const content =
-		candidates.sort((left, right) => right.length - left.length)[0] ??
+		selectRootContent(siteType, candidates) ||
 		normalizePageText(doc.body?.innerText ?? doc.body?.textContent ?? "");
 
 	const snapshot = {

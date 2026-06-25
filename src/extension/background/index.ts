@@ -9,8 +9,8 @@ import {
 	SetAutoOpenMessageSchema,
 } from "../../shared/types/messages";
 import {
-	SIDE_PANEL_PATH,
 	openSidePanelForTab,
+	SIDE_PANEL_PATH,
 	setSidePanelOptionsForTab,
 } from "./open-side-panel";
 

@@ -110,16 +110,6 @@ export const PageSnapshotSchema = z.object({
 	capturedAt: z.string(),
 });
 
-export const HistoryRecordSchema = z.object({
-	id: z.string(),
-	url: z.string().url(),
-	title: z.string(),
-	summary: z.string(),
-	createdAt: z.string(),
-	readingValueScore: z.number().min(1).max(5),
-	siteType: SiteTypeSchema,
-});
-
 export type AiAvailability = z.infer<typeof AiAvailabilitySchema>;
 export type AiProgress = z.infer<typeof AiProgressSchema>;
 export type CopilotAnalysisEnvelope = z.infer<
@@ -128,6 +118,5 @@ export type CopilotAnalysisEnvelope = z.infer<
 export type CopilotEvidence = z.infer<typeof CopilotEvidenceSchema>;
 export type AnalysisCoverage = z.infer<typeof AnalysisCoverageSchema>;
 export type CopilotResult = z.infer<typeof CopilotResultSchema>;
-export type HistoryRecord = z.infer<typeof HistoryRecordSchema>;
 export type PageSnapshot = z.infer<typeof PageSnapshotSchema>;
 export type SiteType = z.infer<typeof SiteTypeSchema>;

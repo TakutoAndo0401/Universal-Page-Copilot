@@ -18,11 +18,6 @@ vi.mock("../../../shared/lib/ai", () => ({
 	runCopilotAnalysisStep,
 }));
 
-vi.mock("../../../entities/history/model/history-storage", () => ({
-	loadHistory: vi.fn().mockResolvedValue([]),
-	saveHistoryRecord: vi.fn().mockResolvedValue([]),
-}));
-
 vi.mock("../../../features/copy-markdown/model/copy-markdown", () => ({
 	copyAnalysisMarkdown: vi.fn().mockResolvedValue(""),
 }));
@@ -31,6 +26,7 @@ vi.mock("../../../shared/lib/chrome", () => ({
 	AUTO_OPEN_STORAGE_KEY: "settings:autoOpen",
 	THEME_STORAGE_KEY: "settings:theme",
 	getFromStorage: vi.fn(),
+	removeFromStorage: vi.fn(),
 	setInStorage: vi.fn(),
 }));
 
@@ -60,8 +56,6 @@ describe("useCopilotStore.analyze", () => {
 			availability: null,
 			progress: { phase: "idle", message: "Ready" },
 			result: null,
-			history: [],
-			query: "",
 			error: null,
 			theme: "light",
 			autoOpen: false,

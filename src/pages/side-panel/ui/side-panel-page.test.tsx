@@ -1,10 +1,53 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCopilotStore } from "../../../features/run-copilot-analysis/model/use-copilot-store";
-import type { PageSnapshot } from "../../../shared/types/copilot";
+import type {
+	CopilotAnalysisEnvelope,
+	PageSnapshot,
+} from "../../../shared/types/copilot";
 
 import { SidePanelPage } from "./side-panel-page";
+
+function createSnapshot(): PageSnapshot {
+	return {
+		url: "https://example.com/article",
+		title: "Example",
+		metaDescription: "",
+		h1: "Example",
+		h2s: [],
+		siteType: "generic",
+		content: "Body copy",
+		contentLength: 9,
+		estimatedReadingMinutes: 1,
+		capturedAt: new Date().toISOString(),
+	};
+}
+
+function createAnalysisEnvelope(): CopilotAnalysisEnvelope {
+	return {
+		mode: "full",
+		unavailableSections: [],
+		result: {
+			title: "Example",
+			summary30sec: ["Short summary"],
+			keyPoints: ["Point"],
+			targetReaders: [],
+			skippableSections: [],
+			terms: [],
+			todos: [],
+			technicalCautions: [],
+			readingValueScore: 4,
+		},
+	};
+}
 
 describe("SidePanelPage", () => {
 	beforeEach(() => {
@@ -13,15 +56,13 @@ describe("SidePanelPage", () => {
 			availability: null,
 			progress: { phase: "idle", message: "Ready" },
 			result: null,
-			history: [],
-			query: "",
 			error: null,
 			theme: "light",
 			autoOpen: false,
 		});
 	});
 
-	it("renders unavailable mode guidance and history search", () => {
+	it("renders unavailable mode guidance without summary history", () => {
 		useCopilotStore.setState({
 			snapshot: null,
 			availability: {
@@ -32,18 +73,6 @@ describe("SidePanelPage", () => {
 			},
 			progress: { phase: "idle", message: "Ready" },
 			result: null,
-			history: [
-				{
-					id: "1",
-					url: "https://example.com",
-					title: "Example",
-					summary: "Summary",
-					createdAt: new Date().toISOString(),
-					readingValueScore: 3,
-					siteType: "generic",
-				},
-			],
-			query: "",
 			error: null,
 			theme: "light",
 			autoOpen: false,
@@ -54,7 +83,8 @@ describe("SidePanelPage", () => {
 		expect(
 			screen.getByRole("button", { name: /analyze/i }),
 		).toBeInTheDocument();
-		expect(screen.getByLabelText("Search History")).toBeInTheDocument();
+		expect(screen.queryByLabelText("Search History")).not.toBeInTheDocument();
+		expect(screen.queryByText("Summary History")).not.toBeInTheDocument();
 	});
 
 	it("uses the provided snapshot for overlay mode and starts analysis automatically", async () => {
@@ -63,7 +93,6 @@ describe("SidePanelPage", () => {
 		const setAutoOpen = vi.fn().mockResolvedValue(undefined);
 		const toggleTheme = vi.fn().mockResolvedValue(undefined);
 		const copyMarkdown = vi.fn().mockResolvedValue(null);
-		const setQuery = vi.fn();
 		const chromeTabsQuery = vi.fn();
 		const runtimeSendMessage = vi.fn();
 		const onClose = vi.fn();
@@ -95,7 +124,6 @@ describe("SidePanelPage", () => {
 			setAutoOpen,
 			toggleTheme,
 			copyMarkdown,
-			setQuery,
 		});
 
 		const view = render(
@@ -128,8 +156,6 @@ describe("SidePanelPage", () => {
 			availability: null,
 			progress: { phase: "error", message: "Analysis failed" },
 			result: null,
-			history: [],
-			query: "",
 			error: {
 				code: "AI_ANALYSIS_FAILED",
 				message: "Prompt API input exceeded the session context window.",
@@ -160,5 +186,129 @@ describe("SidePanelPage", () => {
 		expect(
 			screen.getAllByText("Requested tokens: 42000").length,
 		).toBeGreaterThan(0);
+	});
+
+	it("disables analysis actions and surfaces progress while analysis is running", () => {
+		useCopilotStore.setState({
+			snapshot: createSnapshot(),
+			availability: null,
+			progress: {
+				phase: "analyzing",
+				message: "Extracting grounded notes 1/2",
+			},
+			result: null,
+			error: null,
+			theme: "light",
+			autoOpen: false,
+		});
+
+		const view = render(<SidePanelPage skipInitialization />);
+
+		expect(
+			within(view.container).getByRole("button", { name: /analyzing/i }),
+		).toBeDisabled();
+		const progressStatus = within(view.container).getByRole("status");
+		expect(
+			within(progressStatus).getByText("Analyzing page"),
+		).toBeInTheDocument();
+		expect(
+			within(progressStatus).getByText("Extracting grounded notes 1/2"),
+		).toBeInTheDocument();
+		expect(
+			within(view.container).getAllByText("Extracting grounded notes 1/2"),
+		).toHaveLength(1);
+	});
+
+	it("confirms when markdown copy completes", async () => {
+		const copyMarkdown = vi.fn().mockResolvedValue("# Example");
+		useCopilotStore.setState({
+			snapshot: createSnapshot(),
+			availability: null,
+			progress: { phase: "complete", message: "Analysis complete" },
+			result: createAnalysisEnvelope(),
+			error: null,
+			theme: "light",
+			autoOpen: false,
+			copyMarkdown,
+		});
+
+		const view = render(<SidePanelPage skipInitialization />);
+
+		fireEvent.click(
+			within(view.container).getByRole("button", { name: /copy markdown/i }),
+		);
+
+		await waitFor(() => expect(copyMarkdown).toHaveBeenCalledTimes(1));
+		expect(
+			within(view.container).getByRole("button", { name: /copied/i }),
+		).toBeInTheDocument();
+	});
+
+	it("shows copy failure feedback when markdown copy rejects", async () => {
+		const copyMarkdown = vi
+			.fn()
+			.mockRejectedValue(new Error("Clipboard write failed"));
+		useCopilotStore.setState({
+			snapshot: createSnapshot(),
+			availability: null,
+			progress: { phase: "complete", message: "Analysis complete" },
+			result: createAnalysisEnvelope(),
+			error: null,
+			theme: "light",
+			autoOpen: false,
+			copyMarkdown,
+		});
+
+		const view = render(<SidePanelPage skipInitialization />);
+
+		fireEvent.click(
+			within(view.container).getByRole("button", { name: /copy markdown/i }),
+		);
+
+		await waitFor(() => expect(copyMarkdown).toHaveBeenCalledTimes(1));
+		expect(
+			within(view.container).getByRole("button", { name: /copy failed/i }),
+		).toBeInTheDocument();
+	});
+
+	it("resets copy feedback when a new analysis starts", async () => {
+		const copyMarkdown = vi.fn().mockResolvedValue("# Example");
+		useCopilotStore.setState({
+			snapshot: createSnapshot(),
+			availability: null,
+			progress: { phase: "complete", message: "Analysis complete" },
+			result: createAnalysisEnvelope(),
+			error: null,
+			theme: "light",
+			autoOpen: false,
+			copyMarkdown,
+		});
+
+		const view = render(<SidePanelPage skipInitialization />);
+
+		fireEvent.click(
+			within(view.container).getByRole("button", { name: /copy markdown/i }),
+		);
+
+		await waitFor(() =>
+			expect(
+				within(view.container).getByRole("button", { name: /copied/i }),
+			).toBeInTheDocument(),
+		);
+
+		act(() => {
+			useCopilotStore.setState({
+				progress: {
+					phase: "analyzing",
+					message: "Extracting grounded notes 1/2",
+				},
+			});
+		});
+
+		await waitFor(() =>
+			expect(
+				within(view.container).getByRole("button", { name: /copy markdown/i }),
+			).toBeDisabled(),
+		);
 	});
 });

@@ -72,8 +72,63 @@ describe("content script runtime messages", () => {
 			const host = document.getElementById(
 				"universal-page-copilot-overlay-root",
 			);
+			const frame = host?.shadowRoot?.querySelector("iframe");
+			expect(frame).toBeTruthy();
 			expect(
-				host?.shadowRoot?.querySelector('button[aria-label="Close Copilot"]'),
+				frame?.contentDocument?.querySelector(
+					'button[aria-label="Close Copilot"]',
+				),
+			).toBeTruthy();
+		});
+	});
+
+	it("renders the overlay inside an iframe with its own 16px root font size", async () => {
+		document.documentElement.style.fontSize = "10px";
+
+		await import("./index");
+
+		const listener = onMessageAddListener.mock.calls[0]?.[0];
+		const sendResponse = vi.fn();
+		listener(
+			{ type: "OPEN_OVERLAY_AND_ANALYZE", payload: {} },
+			{},
+			sendResponse,
+		);
+
+		await waitFor(() => {
+			const host = document.getElementById(
+				"universal-page-copilot-overlay-root",
+			);
+			const frame = host?.shadowRoot?.querySelector("iframe");
+			expect(frame?.contentDocument?.documentElement.style.fontSize).toBe(
+				"16px",
+			);
+		});
+	});
+
+	it("keeps the page visible by limiting the iframe to the drawer", async () => {
+		await import("./index");
+
+		const listener = onMessageAddListener.mock.calls[0]?.[0];
+		const sendResponse = vi.fn();
+		listener(
+			{ type: "OPEN_OVERLAY_AND_ANALYZE", payload: {} },
+			{},
+			sendResponse,
+		);
+
+		await waitFor(() => {
+			const host = document.getElementById(
+				"universal-page-copilot-overlay-root",
+			);
+			const shadowRoot = host?.shadowRoot;
+			const frame = shadowRoot?.querySelector("iframe");
+			expect(frame?.style.width).toBe("512px");
+			expect(frame?.style.maxWidth).toBe("100vw");
+			expect(frame?.style.left).toBe("");
+			expect(frame?.style.right).toBe("0px");
+			expect(
+				shadowRoot?.querySelector('button[aria-label="Dismiss Copilot"]'),
 			).toBeTruthy();
 		});
 	});

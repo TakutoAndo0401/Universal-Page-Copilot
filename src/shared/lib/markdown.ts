@@ -5,12 +5,19 @@ type FormatMarkdownInput = {
 	snapshot: PageSnapshot;
 };
 
+function escapeMarkdownText(input: string): string {
+	return input
+		.replaceAll("&", "&amp;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;");
+}
+
 function renderBulletSection(title: string, items: string[]): string {
 	if (items.length === 0) {
 		return "";
 	}
 
-	const body = items.map((item) => `- ${item}`).join("\n");
+	const body = items.map((item) => `- ${escapeMarkdownText(item)}`).join("\n");
 	return `## ${title}\n${body}\n`;
 }
 
@@ -22,7 +29,10 @@ function renderTerms(
 	}
 
 	const body = items
-		.map((item) => `- **${item.term}**: ${item.explanation}`)
+		.map(
+			(item) =>
+				`- **${escapeMarkdownText(item.term)}**: ${escapeMarkdownText(item.explanation)}`,
+		)
 		.join("\n");
 	return `## Terms\n${body}\n`;
 }
@@ -32,7 +42,7 @@ export function formatResultAsMarkdown({
 	snapshot,
 }: FormatMarkdownInput): string {
 	const sections = [
-		`# ${snapshot.title}`,
+		`# ${escapeMarkdownText(snapshot.title)}`,
 		"",
 		`- URL: ${snapshot.url}`,
 		`- Mode: ${envelope.mode}`,

@@ -1,4 +1,5 @@
 import {
+	Check,
 	Copy,
 	MoonStar,
 	PanelLeftOpen,
@@ -6,17 +7,14 @@ import {
 	SunMedium,
 	X,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useCopilotStore } from "../../../features/run-copilot-analysis/model/use-copilot-store";
-import { useHistorySearch } from "../../../features/search-history/model/use-history-search";
 import type { PageSnapshot } from "../../../shared/types/copilot";
 import { Button } from "../../../shared/ui/button";
-import { Input } from "../../../shared/ui/input";
 import { ScrollArea } from "../../../shared/ui/scroll-area";
 import { AnalysisResult } from "../../../widgets/analysis-result/ui/analysis-result";
 import { AvailabilityBanner } from "../../../widgets/availability-banner/ui/availability-banner";
-import { HistoryList } from "../../../widgets/history-list/ui/history-list";
 import { PageSnapshotSummary } from "../../../widgets/page-snapshot-summary/ui/page-snapshot-summary";
 
 async function loadSnapshot() {
@@ -48,11 +46,12 @@ export function SidePanelPage({
 }) {
 	const hasAutoAnalyzedRef = useRef(false);
 	const isOverlayMode = typeof onClose === "function";
+	const [copyStatus, setCopyStatus] = useState<
+		"idle" | "copying" | "copied" | "failed"
+	>("idle");
 	const {
 		availability,
 		autoOpen,
-		history,
-		query,
 		result,
 		progress,
 		snapshot,
@@ -63,12 +62,21 @@ export function SidePanelPage({
 		copyMarkdown,
 		initialize,
 		setAutoOpen,
-		setQuery,
 		setSnapshot,
 		toggleTheme,
 	} = useCopilotStore();
+	const isAnalysisRunning = [
+		"checking",
+		"downloading-model",
+		"creating-session",
+		"analyzing",
+	].includes(progress.phase);
 
-	const filteredHistory = useHistorySearch(history, query);
+	useEffect(() => {
+		if (isAnalysisRunning) {
+			setCopyStatus("idle");
+		}
+	}, [isAnalysisRunning]);
 
 	useEffect(() => {
 		if (skipInitialization) {
@@ -98,6 +106,16 @@ export function SidePanelPage({
 		analyze().catch(console.error);
 	}, [analyze, autoAnalyze, snapshot]);
 
+	async function handleCopyMarkdown() {
+		setCopyStatus("copying");
+		try {
+			const copiedMarkdown = await copyMarkdown();
+			setCopyStatus(copiedMarkdown ? "copied" : "failed");
+		} catch {
+			setCopyStatus("failed");
+		}
+	}
+
 	return (
 		<div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(97,180,255,0.18),_transparent_30%),linear-gradient(180deg,_transparent,_rgba(133,180,70,0.08))]">
 			<ScrollArea className="h-screen px-4 py-5">
@@ -110,9 +128,6 @@ export function SidePanelPage({
 							<h1 className="mt-2 mb-1 text-2xl font-semibold">
 								Local AI reading copilot
 							</h1>
-							<p className="m-0 text-sm text-[var(--muted-foreground)]">
-								{progress.message}
-							</p>
 						</div>
 						<div className="flex gap-2">
 							<Button
@@ -149,24 +164,42 @@ export function SidePanelPage({
 					<AvailabilityBanner availability={availability} />
 					<PageSnapshotSummary snapshot={snapshot} />
 
-					<section className="grid gap-2 md:grid-cols-[1fr_auto_auto]">
-						<Input
-							aria-label="Search History"
-							placeholder="Search history"
-							value={query}
-							onChange={(event) => setQuery(event.target.value)}
-						/>
-						<Button onClick={() => void analyze()} disabled={!snapshot}>
-							<Sparkles className="mr-2 h-4 w-4" />
-							Analyze
+					<section className="grid gap-2 sm:grid-cols-[auto_auto] sm:justify-start">
+						<Button
+							onClick={() => void analyze()}
+							disabled={!snapshot || isAnalysisRunning}
+						>
+							<Sparkles
+								className={
+									isAnalysisRunning
+										? "mr-2 h-4 w-4 animate-spin"
+										: "mr-2 h-4 w-4"
+								}
+							/>
+							{isAnalysisRunning ? "Analyzing" : "Analyze"}
 						</Button>
 						<Button
 							className="bg-[var(--accent)] text-[var(--accent-foreground)]"
-							onClick={() => void copyMarkdown()}
-							disabled={!result}
+							onClick={() => void handleCopyMarkdown()}
+							disabled={
+								!result || isAnalysisRunning || copyStatus === "copying"
+							}
+							aria-live="polite"
 						>
-							<Copy className="mr-2 h-4 w-4" />
-							Copy Markdown
+							{copyStatus === "copied" ? (
+								<Check className="mr-2 h-4 w-4" />
+							) : copyStatus === "failed" ? (
+								<X className="mr-2 h-4 w-4" />
+							) : (
+								<Copy className="mr-2 h-4 w-4" />
+							)}
+							{copyStatus === "copying"
+								? "Copying"
+								: copyStatus === "copied"
+									? "Copied"
+									: copyStatus === "failed"
+										? "Copy failed"
+										: "Copy Markdown"}
 						</Button>
 					</section>
 
@@ -187,10 +220,10 @@ export function SidePanelPage({
 
 					<AnalysisResult
 						result={result}
+						progress={progress}
 						onLoadMore={() => void loadMore()}
 						isLoadingMore={progress.phase === "analyzing"}
 					/>
-					<HistoryList history={filteredHistory} />
 				</div>
 			</ScrollArea>
 		</div>

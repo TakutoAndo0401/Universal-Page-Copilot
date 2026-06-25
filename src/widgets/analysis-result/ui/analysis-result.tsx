@@ -1,8 +1,10 @@
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, LoaderCircle } from "lucide-react";
 import { useState } from "react";
-import ReactMarkdown from "react-markdown";
 
-import type { CopilotAnalysisEnvelope } from "../../../shared/types/copilot";
+import type {
+	AiProgress,
+	CopilotAnalysisEnvelope,
+} from "../../../shared/types/copilot";
 import { Button } from "../../../shared/ui/button";
 import { Card } from "../../../shared/ui/card";
 
@@ -63,14 +65,50 @@ function ListSection({
 
 export function AnalysisResult({
 	result,
+	progress,
 	onLoadMore,
 	isLoadingMore = false,
 }: {
 	result: CopilotAnalysisEnvelope | null;
+	progress?: AiProgress | undefined;
 	onLoadMore?: (() => void) | undefined;
 	isLoadingMore?: boolean;
 }) {
 	if (!result) {
+		if (
+			progress &&
+			[
+				"checking",
+				"downloading-model",
+				"creating-session",
+				"analyzing",
+			].includes(progress.phase)
+		) {
+			return (
+				<output className="block" aria-live="polite">
+					<Card className="space-y-3">
+						<div className="flex items-center gap-3">
+							<LoaderCircle className="h-4 w-4 animate-spin text-[var(--primary)]" />
+							<div className="space-y-1">
+								<p className="m-0 text-sm font-semibold">Analyzing page</p>
+								<p className="m-0 text-sm text-[var(--muted-foreground)]">
+									{progress.message}
+								</p>
+							</div>
+						</div>
+						{typeof progress.value === "number" ? (
+							<div className="h-2 overflow-hidden rounded-full bg-[var(--muted)]">
+								<div
+									className="h-full rounded-full bg-[var(--primary)] transition-[width]"
+									style={{ width: `${Math.round(progress.value * 100)}%` }}
+								/>
+							</div>
+						) : null}
+					</Card>
+				</output>
+			);
+		}
+
 		return (
 			<Card>
 				<p className="m-0 text-sm text-[var(--muted-foreground)]">
@@ -99,8 +137,8 @@ export function AnalysisResult({
 				) : null}
 			</div>
 			{result.warning ? (
-				<div className="prose prose-sm max-w-none text-[var(--muted-foreground)]">
-					<ReactMarkdown>{result.warning}</ReactMarkdown>
+				<div className="whitespace-pre-wrap text-sm text-[var(--muted-foreground)]">
+					{result.warning}
 				</div>
 			) : null}
 			<ListSection

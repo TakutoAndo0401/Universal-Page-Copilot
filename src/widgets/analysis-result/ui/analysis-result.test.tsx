@@ -6,6 +6,28 @@ import type { CopilotAnalysisEnvelope } from "../../../shared/types/copilot";
 import { AnalysisResult } from "./analysis-result";
 
 describe("AnalysisResult", () => {
+	it("shows progress instead of an empty placeholder while analysis is running", () => {
+		render(
+			<AnalysisResult
+				result={null}
+				progress={{
+					phase: "analyzing",
+					message: "Extracting grounded notes 1/2",
+				}}
+			/>,
+		);
+
+		expect(screen.getByText("Analyzing page")).toBeInTheDocument();
+		expect(
+			screen.getByText("Extracting grounded notes 1/2"),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByText(
+				"Run analysis to generate a summary in the side panel.",
+			),
+		).not.toBeInTheDocument();
+	});
+
 	it("reveals evidence on demand and exposes more coverage action", () => {
 		const onLoadMore = vi.fn();
 		const envelope: CopilotAnalysisEnvelope = {
@@ -50,7 +72,7 @@ describe("AnalysisResult", () => {
 				totalCharacterCount: 9000,
 				hasMore: true,
 			},
-			warning: "Partial coverage",
+			warning: "Partial coverage with **plain markdown markers**",
 		};
 
 		render(
@@ -62,6 +84,9 @@ describe("AnalysisResult", () => {
 		);
 
 		expect(screen.getByText(/2\/5 chunks analyzed/)).toBeInTheDocument();
+		expect(
+			screen.getByText("Partial coverage with **plain markdown markers**"),
+		).toBeInTheDocument();
 		const evidenceButton = screen.getAllByRole("button", {
 			name: /show evidence/i,
 		})[0];
