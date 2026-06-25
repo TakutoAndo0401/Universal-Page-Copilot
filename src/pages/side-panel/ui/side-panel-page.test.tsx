@@ -87,6 +87,17 @@ describe("SidePanelPage", () => {
 		expect(screen.queryByText("Summary History")).not.toBeInTheDocument();
 	});
 
+	it("omits the product title and local AI subtitle from the screen chrome", () => {
+		render(<SidePanelPage skipInitialization />);
+
+		expect(
+			screen.queryByText("Universal Page Copilot"),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText("Local AI reading copilot"),
+		).not.toBeInTheDocument();
+	});
+
 	it("uses the provided snapshot for overlay mode and starts analysis automatically", async () => {
 		const initialize = vi.fn().mockResolvedValue(undefined);
 		const analyze = vi.fn().mockResolvedValue(undefined);

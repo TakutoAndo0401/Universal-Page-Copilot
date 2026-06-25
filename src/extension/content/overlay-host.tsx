@@ -68,19 +68,17 @@ function ensureOverlayHost(doc: Document) {
 
 	let backdrop = shadowRoot.getElementById(
 		OVERLAY_BACKDROP_ID,
-	) as HTMLButtonElement | null;
+	) as HTMLDivElement | null;
 	if (!backdrop) {
-		backdrop = doc.createElement("button");
+		backdrop = doc.createElement("div");
 		backdrop.id = OVERLAY_BACKDROP_ID;
-		backdrop.type = "button";
-		backdrop.ariaLabel = "Dismiss Copilot";
+		backdrop.setAttribute("aria-hidden", "true");
 		backdrop.style.position = "fixed";
 		backdrop.style.inset = "0";
 		backdrop.style.border = "0";
 		backdrop.style.padding = "0";
 		backdrop.style.background = "rgba(15, 23, 42, 0.12)";
 		backdrop.style.zIndex = "2147483646";
-		backdrop.addEventListener("click", () => closeOverlay());
 		shadowRoot.append(backdrop);
 	}
 

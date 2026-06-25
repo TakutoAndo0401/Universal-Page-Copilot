@@ -120,15 +120,7 @@ export function SidePanelPage({
 		<div className="min-h-screen bg-[radial-gradient(circle_at_top,_rgba(97,180,255,0.18),_transparent_30%),linear-gradient(180deg,_transparent,_rgba(133,180,70,0.08))]">
 			<ScrollArea className="h-screen px-4 py-5">
 				<div className="mx-auto flex max-w-3xl flex-col gap-4">
-					<header className="flex items-start justify-between gap-3">
-						<div>
-							<p className="m-0 text-xs uppercase tracking-[0.24em] text-[var(--muted-foreground)]">
-								Universal Page Copilot
-							</p>
-							<h1 className="mt-2 mb-1 text-2xl font-semibold">
-								Local AI reading copilot
-							</h1>
-						</div>
+					<header className="flex justify-end">
 						<div className="flex gap-2">
 							<Button
 								className="bg-[var(--accent)] text-[var(--accent-foreground)]"
