@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 import { copyAnalysisMarkdown } from "../../../features/copy-markdown/model/copy-markdown";
 import {
-	checkBuiltInAIAvailability,
+	checkLiteRtAvailability,
 	type IncrementalAnalysisCursor,
 	runCopilotAnalysis,
 	runCopilotAnalysisStep,
@@ -86,7 +86,7 @@ export const useCopilotStore = create<CopilotState>((set, get) => ({
 	setThemeTarget: (themeTarget) => set({ themeTarget }),
 	initialize: async () => {
 		const [availability, theme, autoOpen] = await Promise.all([
-			checkBuiltInAIAvailability(),
+			checkLiteRtAvailability(),
 			getFromStorage<ThemeMode>(THEME_STORAGE_KEY, "light"),
 			getFromStorage<boolean>(AUTO_OPEN_STORAGE_KEY, false),
 			removeFromStorage(LEGACY_HISTORY_STORAGE_KEY),

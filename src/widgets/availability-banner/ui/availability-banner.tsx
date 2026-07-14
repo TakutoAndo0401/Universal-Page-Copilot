@@ -24,18 +24,17 @@ export function AvailabilityBanner({
 				<div className="space-y-1">
 					<p className="m-0 text-sm font-semibold">
 						{isUnavailable
-							? "Built-in AI unavailable"
+							? "LiteRT-LM unavailable"
 							: availability.mode === "limited"
-								? "Limited AI mode"
-								: "Built-in AI ready"}
+								? "Local limited mode"
+								: "LiteRT-LM ready"}
 					</p>
 					<p className="m-0 text-sm text-[var(--muted-foreground)]">
 						{availability.reason}
 					</p>
 					{isUnavailable ? (
 						<p className="m-0 text-xs text-[var(--muted-foreground)]">
-							Enable Chrome Built-in AI / Gemini Nano in a supported Chrome
-							build, then reopen the panel.
+							Use a Chrome version with WebGPU enabled, then reopen the panel.
 						</p>
 					) : null}
 				</div>

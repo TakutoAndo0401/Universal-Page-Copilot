@@ -4,6 +4,10 @@ import {
 	setInStorage,
 } from "../../shared/lib/chrome";
 import {
+	LITERT_LM_OFFSCREEN_TARGET,
+	LITERT_LM_REMOTE_REQUEST,
+} from "../../shared/lib/litert-lm-remote";
+import {
 	GetAutoOpenMessageSchema,
 	GetPageSnapshotMessageSchema,
 	SetAutoOpenMessageSchema,
@@ -15,6 +19,55 @@ import {
 } from "./open-side-panel";
 
 const ANALYZE_PAGE_MENU_ID = "analyze-this-page";
+const LITERT_LM_OFFSCREEN_PATH =
+	"src/extension/side-panel/index.html?offscreen=litert-lm";
+
+let offscreenCreation: Promise<void> | undefined;
+
+async function hasLiteRtOffscreenDocument(): Promise<boolean> {
+	if (chrome.offscreen.hasDocument) {
+		return chrome.offscreen.hasDocument();
+	}
+
+	if (chrome.runtime.getContexts) {
+		const contexts = await chrome.runtime.getContexts({
+			contextTypes: ["OFFSCREEN_DOCUMENT"],
+			documentUrls: [chrome.runtime.getURL(LITERT_LM_OFFSCREEN_PATH)],
+		});
+		return contexts.length > 0;
+	}
+
+	return false;
+}
+
+async function ensureLiteRtOffscreenDocument(): Promise<void> {
+	if (await hasLiteRtOffscreenDocument()) {
+		return;
+	}
+
+	offscreenCreation ??= chrome.offscreen.createDocument({
+		url: LITERT_LM_OFFSCREEN_PATH,
+		reasons: ["WORKERS"],
+		justification:
+			"Run LiteRT-LM inference in the extension origin so model downloads do not inherit the page origin.",
+	});
+
+	try {
+		await offscreenCreation;
+	} finally {
+		offscreenCreation = undefined;
+	}
+}
+
+function serializeBackgroundError(error: unknown) {
+	return {
+		ok: false,
+		error: {
+			name: error instanceof Error ? error.name : "Error",
+			message: error instanceof Error ? error.message : String(error),
+		},
+	};
+}
 
 function enableActionClickOpen() {
 	chrome.sidePanel
@@ -145,6 +198,29 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+	if (
+		message?.type === LITERT_LM_REMOTE_REQUEST &&
+		message?.target !== LITERT_LM_OFFSCREEN_TARGET
+	) {
+		ensureLiteRtOffscreenDocument()
+			.then(() =>
+				chrome.runtime.sendMessage({
+					...message,
+					target: LITERT_LM_OFFSCREEN_TARGET,
+				}),
+			)
+			.then((response) => sendResponse(response))
+			.catch((error) => sendResponse(serializeBackgroundError(error)));
+		return true;
+	}
+
+	if (
+		message?.type === LITERT_LM_REMOTE_REQUEST ||
+		message?.type === "LITERT_LM_PROGRESS"
+	) {
+		return false;
+	}
+
 	const getSnapshot = GetPageSnapshotMessageSchema.safeParse(message);
 	if (getSnapshot.success) {
 		resolveTabId(getSnapshot.data.payload.tabId)

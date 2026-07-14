@@ -13,6 +13,9 @@ const onCommandAddListener = vi.fn();
 const onActivatedAddListener = vi.fn();
 const onUpdatedAddListener = vi.fn();
 const onMessageAddListener = vi.fn();
+const runtimeSendMessage = vi.fn();
+const offscreenHasDocument = vi.fn().mockResolvedValue(true);
+const offscreenCreateDocument = vi.fn().mockResolvedValue(undefined);
 const storageGet = vi.fn().mockResolvedValue({});
 const storageSet = vi.fn().mockResolvedValue(undefined);
 const tabsGet = vi
@@ -40,6 +43,8 @@ function createChromeMock() {
 			},
 		},
 		runtime: {
+			getURL: vi.fn((path: string) => `chrome-extension://test/${path}`),
+			sendMessage: runtimeSendMessage,
 			onInstalled: {
 				addListener: onInstalledAddListener,
 			},
@@ -49,6 +54,10 @@ function createChromeMock() {
 			onMessage: {
 				addListener: onMessageAddListener,
 			},
+		},
+		offscreen: {
+			hasDocument: offscreenHasDocument,
+			createDocument: offscreenCreateDocument,
 		},
 		commands: {
 			onCommand: {
@@ -81,6 +90,9 @@ describe("background bootstrap", () => {
 		vi.clearAllMocks();
 		storageGet.mockResolvedValue({});
 		tabsGet.mockResolvedValue({ id: 1, url: "https://zenn.dev/foo" });
+		runtimeSendMessage.mockReset();
+		offscreenHasDocument.mockResolvedValue(true);
+		offscreenCreateDocument.mockResolvedValue(undefined);
 		vi.stubGlobal("chrome", createChromeMock());
 	});
 
@@ -172,6 +184,53 @@ describe("background bootstrap", () => {
 		expect(tabsSendMessage).toHaveBeenCalledWith(7, {
 			type: "OPEN_OVERLAY_AND_ANALYZE",
 			payload: {},
+		});
+	});
+
+	it("routes LiteRT-LM requests through the offscreen extension context", async () => {
+		runtimeSendMessage.mockResolvedValueOnce({
+			ok: true,
+			value: {
+				mode: "full",
+				reason: "ready",
+				ready: true,
+				needsDownload: true,
+			},
+		});
+		await import("./service-worker");
+
+		const listener = onMessageAddListener.mock.calls[0]?.[0];
+		const sendResponse = vi.fn();
+		const handled = listener(
+			{
+				type: "LITERT_LM_REMOTE_REQUEST",
+				kind: "availability",
+				requestId: "request-1",
+			},
+			{ id: "test-extension" },
+			sendResponse,
+		);
+
+		expect(handled).toBe(true);
+		await vi.waitFor(() =>
+			expect(sendResponse).toHaveBeenCalledWith(
+				expect.objectContaining({
+					ok: true,
+					value: {
+						mode: "full",
+						reason: "ready",
+						ready: true,
+						needsDownload: true,
+					},
+				}),
+			),
+		);
+		expect(offscreenHasDocument).toHaveBeenCalledOnce();
+		expect(runtimeSendMessage).toHaveBeenCalledWith({
+			type: "LITERT_LM_REMOTE_REQUEST",
+			kind: "availability",
+			requestId: "request-1",
+			target: "litert-lm-offscreen",
 		});
 	});
 });

@@ -8,9 +8,9 @@ const { runCopilotAnalysisStep } = vi.hoisted(() => ({
 }));
 
 vi.mock("../../../shared/lib/ai", () => ({
-	checkBuiltInAIAvailability: vi.fn().mockResolvedValue({
+	checkLiteRtAvailability: vi.fn().mockResolvedValue({
 		mode: "full",
-		reason: "LanguageModel available",
+		reason: "LiteRT-LM is ready",
 		ready: true,
 		needsDownload: false,
 	}),
@@ -92,10 +92,10 @@ describe("useCopilotStore.analyze", () => {
 		});
 		runCopilotAnalysisStep.mockRejectedValue(
 			Object.assign(
-				new Error("Prompt API input exceeded the session context window."),
+				new Error("LiteRT-LM input exceeded the session context window."),
 				{
 					details: [
-						"API: Prompt API (LanguageModel)",
+						"API: LiteRT-LM",
 						"Error name: QuotaExceededError",
 						"Requested tokens: 42000",
 						"Context window tokens: 32768",

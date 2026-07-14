@@ -67,7 +67,7 @@ describe("SidePanelPage", () => {
 			snapshot: null,
 			availability: {
 				mode: "unavailable",
-				reason: "Built-in AI APIs are not available in this environment.",
+				reason: "WebGPU is unavailable. LiteRT-LM requires WebGPU.",
 				ready: false,
 				needsDownload: false,
 			},
@@ -79,7 +79,7 @@ describe("SidePanelPage", () => {
 		});
 
 		render(<SidePanelPage skipInitialization />);
-		expect(screen.getByText("Built-in AI unavailable")).toBeInTheDocument();
+		expect(screen.getByText("LiteRT-LM unavailable")).toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: /analyze/i }),
 		).toBeInTheDocument();
@@ -169,9 +169,9 @@ describe("SidePanelPage", () => {
 			result: null,
 			error: {
 				code: "AI_ANALYSIS_FAILED",
-				message: "Prompt API input exceeded the session context window.",
+				message: "LiteRT-LM input exceeded the session context window.",
 				details: [
-					"API: Prompt API (LanguageModel)",
+					"API: LiteRT-LM",
 					"Error name: QuotaExceededError",
 					"Requested tokens: 42000",
 				],
@@ -185,12 +185,10 @@ describe("SidePanelPage", () => {
 		expect(screen.getAllByText(/AI_ANALYSIS_FAILED/).length).toBeGreaterThan(0);
 		expect(
 			screen.getAllByText(
-				/Prompt API input exceeded the session context window\./,
+				/LiteRT-LM input exceeded the session context window\./,
 			).length,
 		).toBeGreaterThan(0);
-		expect(
-			screen.getAllByText("API: Prompt API (LanguageModel)").length,
-		).toBeGreaterThan(0);
+		expect(screen.getAllByText("API: LiteRT-LM").length).toBeGreaterThan(0);
 		expect(
 			screen.getAllByText("Error name: QuotaExceededError").length,
 		).toBeGreaterThan(0);

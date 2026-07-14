@@ -10,6 +10,7 @@ describe("buildManifest", () => {
 			expect.arrayContaining([
 				"activeTab",
 				"contextMenus",
+				"offscreen",
 				"scripting",
 				"storage",
 				"sidePanel",
@@ -17,6 +18,17 @@ describe("buildManifest", () => {
 			]),
 		);
 		expect(manifest.host_permissions).toContain("<all_urls>");
+		expect(manifest.host_permissions).toContain("https://huggingface.co/*");
+		expect(manifest.content_security_policy).toEqual({
+			extension_pages:
+				"script-src 'self' 'wasm-unsafe-eval'; object-src 'self';",
+		});
+		expect(manifest.web_accessible_resources).toEqual([
+			{
+				resources: ["wasm/litert-lm/*"],
+				matches: ["<all_urls>"],
+			},
+		]);
 		expect(manifest.side_panel?.default_path).toBe(
 			"src/extension/side-panel/index.html",
 		);

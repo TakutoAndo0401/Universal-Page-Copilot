@@ -1,75 +1,101 @@
 # Universal Page Copilot
 
-Universal Page Copilot is a Chrome Extension Manifest V3 project that extracts the current page, analyzes it with Chrome Built-in AI or Gemini Nano when available, and renders the result in a page overlay drawer opened from the browser context menu.
+Universal Page Copilotは、Chrome拡張機能（Manifest V3）です。現在のページを取得し、LiteRT-LMとGemma 4 E2Bを使って端末上で分析します。分析結果は、ブラウザのコンテキストメニューから開く既存のページ上オーバーレイに表示します。
 
-## Requirements
+## 必要な環境
 
-- A Chromium browser that supports Manifest V3 extensions
-- A Chrome build that exposes Built-in AI APIs for full local analysis
-- `pnpm` as the intended package manager for the project
+- Manifest V3に対応したChromium系ブラウザ
+- WebGPUが有効で、Gemma 4 E2B Webモデルを実行できるGPUメモリ
+- プロジェクトで使用するパッケージマネージャー `pnpm`
 
-## Built-in AI Setup
+Webモデルの容量は約2GBです。モデルはリポジトリへコミットせず、拡張機能にも同梱していません。初回の分析時に、公式の[Gemma 4 E2B LiteRT-LMモデル](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm)をダウンロードします。LiteRT-LMのWasmランタイムは、ビルド時に拡張機能へコピーされます。
 
-1. Use a Chrome build that supports Built-in AI experimentation.
-2. Enable the relevant Built-in AI / Gemini Nano flags in `chrome://flags` when required by your Chrome version.
-3. Restart Chrome after enabling the flags.
-4. Open a supported page, right-click, and choose `Analyze this page`.
+## LiteRT-LMのセットアップ
 
-The first AI run may trigger a local model download. Universal Page Copilot reports that progress in the overlay when Chrome exposes it.
+1. 依存関係をインストールします。
 
-## Supported Pages
+   ```bash
+   pnpm install
+   ```
+
+2. 必要に応じて、LiteRT-LMのWasmファイルを準備します。
+
+   ```bash
+   pnpm prepare:litert
+   ```
+
+3. 拡張機能をビルドします。
+
+   ```bash
+   pnpm build
+   ```
+
+4. 対応ページを開き、右クリックして `Analyze this page` を選択します。
+
+拡張機能は初期化時にWebGPUの利用可否を確認します。モデルのダウンロード、LiteRT-LMの初期化、ページ分割分析、結果の集約は既存の進捗UIに表示されます。content scriptからのオーバーレイ要求は、モデル読み込み前にservice worker経由で拡張機能originの非表示offscreenページへ転送されます。そのため、閲覧中のWebページのoriginやCSPがモデル取得を妨げません。WebGPU、モデルのダウンロード、推論のいずれかに失敗した場合は、可能な範囲で既存のローカル限定結果へフォールバックします。
+
+## 対応ページ
 
 - Zenn
 - Qiita
 - note
 - Medium
-- GitHub README pages
-- GitHub pull request discussion pages
-- Generic blog and documentation pages with article-like structure
+- GitHubのREADMEページ
+- GitHubのPull Requestディスカッションページ
+- 記事形式の一般的なブログ・ドキュメントページ
 
-## Development
+## 開発
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-## Build
+## ビルド
 
 ```bash
 pnpm build
 ```
 
-The production extension bundle is emitted to `dist/`.
+本番用の拡張機能バンドルは `dist/` に出力されます。開発サーバーの起動時とビルド時には、LiteRT-LMのWasmファイルが自動的に準備されます。
 
-## Load as a Chrome Extension
+## Chrome拡張機能として読み込む
 
-1. Run `pnpm build`.
-2. Open `chrome://extensions`.
-3. Enable `Developer mode`.
-4. Click `Load unpacked`.
-5. Select the generated `dist` directory.
-6. Open a supported page, right-click, and choose `Analyze this page`.
+1. `pnpm build` を実行します。
+2. `chrome://extensions` を開きます。
+3. 「デベロッパーモード」を有効にします。
+4. 「パッケージ化されていない拡張機能を読み込む」をクリックします。
+5. 生成された `dist` ディレクトリを選択します。
+6. 対応ページを開き、右クリックして `Analyze this page` を選択します。
 
-## Commands
+## コマンド
 
-- `pnpm dev`
-- `pnpm build`
-- `pnpm lint`
-- `pnpm format`
-- `pnpm check`
+- `pnpm dev`：開発サーバーを起動
+- `pnpm prepare:litert`：LiteRT-LMのWasmファイルを公開ディレクトリへコピー
+- `pnpm build`：型チェックを実行して本番ビルド
+- `pnpm lint`：静的解析を実行
+- `pnpm format`：コードを整形
+- `pnpm check`：型チェック、静的解析、フォーマット検査、テストを実行
 
-## Privacy
+## プライバシー
 
-- No external AI API is used.
-- No API key is required.
-- No server is used.
-- Extracted page content is not sent off-device.
+- ページ分析に外部AI APIやAPIキーは使用しません。
+- ページ本文や抽出したメタデータは拡張機能内で処理し、アプリケーションサーバーへ送信しません。
+- Gemmaモデルはリポジトリへ含めるには大きすぎるため、初回分析時にHugging Faceからダウンロードします。
+- モデルのダウンロードやローカル推論に失敗した場合も、ページ分析を外部AI APIへ切り替えません。
 
-## Known Limitations
+## 既知の制限
 
-- Full structured analysis depends on Chrome exposing `LanguageModel` or related Prompt API support.
-- When only `Summarizer` is available, the extension enters limited mode and leaves low-confidence sections empty.
-- Chrome internal pages and unsupported URLs cannot always be analyzed by content scripts.
-- The main UI path is the page overlay opened from the context menu. The side panel remains a secondary fallback surface while migration is in progress.
-- The initial local model download can take time depending on Chrome and device state.
+- 標準のLiteRT-LM経路にはWebGPUが必要です。
+- 初回のモデルダウンロードには時間がかかる場合があり、ストレージとGPUメモリを大きく消費します。
+- モデルは拡張機能の実行環境へ読み込んで再利用しますが、アプリは `chrome.storage` やIndexedDBへ永続保存しません。ChromeのHTTPキャッシュにコピーが残る可能性はありますが、保持期間は拡張機能から制御できません。詳しくは[モデルの保存場所と削除タイミング](docs/litert-lm-migration.md#モデルの保存場所と削除タイミング)を参照してください。
+- Chrome内部ページや未対応URLは、content scriptで分析できない場合があります。
+- 主なUI経路は、コンテキストメニューから開くページ上オーバーレイです。side panelは補助的なフォールバック画面として残しています。
+
+## LiteRT-LM移行ドキュメント
+
+- [LiteRT-LM移行ガイド](docs/litert-lm-migration.md)：実装手順、実行境界、プライバシー、モデルの保存・削除仕様、検証内容
+- [LiteRT-LM移行設計](docs/superpowers/specs/2026-07-14-litert-lm-migration-design.md)：採用したアーキテクチャとエラー契約
+- [LiteRT-LM移行計画](docs/superpowers/plans/2026-07-14-litert-lm-migration.md)：実装タスクごとの計画
+
+移行ガイドには、`@litertjs/core`と自前のLLM実行基盤を組み合わせる方法や、複数の小型モデルとローカルルールを組み合わせる方法も代替案として記載しています。これらは、現在採用しているLiteRT-LM方式よりもモデル・ランタイムの統合やオーケストレーションの実装範囲が広くなるため、代替案として整理しています。

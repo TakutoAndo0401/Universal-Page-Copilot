@@ -4,8 +4,10 @@
 	"packageManager": "pnpm@10.34.3",
 	"type": "module",
 	"scripts": {
+		"predev": "pnpm prepare:litert",
 		"dev": "vite",
-		"build": "tsc --noEmit && vite build",
+		"prepare:litert": "node scripts/prepare-litert-lm.mjs",
+		"build": "pnpm prepare:litert && tsc --noEmit && vite build",
 		"lint": "oxlint src manifest.config.ts vite.config.ts --deny-warnings",
 		"format": "biome format --write src manifest.config.ts vite.config.ts tsconfig.json tsconfig.node.json package.json README.md",
 		"test": "vitest run",
@@ -15,6 +17,7 @@
 		"rulesync:check": "rulesync generate --check"
 	},
 	"dependencies": {
+		"@litert-lm/core": "0.14.0",
 		"clsx": "^2.1.1",
 		"lucide-react": "^1.21.0",
 		"react": "^19.2.7",
